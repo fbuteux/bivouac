@@ -95,7 +95,8 @@ function exportProgramData() {
     };
 }
 
-function confirmExport(){
+// mode : 'download' (fichier .json) ou 'mail' (partage vers Mail avec le .json en pièce jointe)
+function confirmExport(mode='download'){
     const pC=progressionConfig||{}; // progression définie par exercice (plus dans l'export)
     const sdi=document.getElementById('start-date').value;const sd=sdi?new Date(sdi+'T00:00:00'):null;
     const program={exportDate:new Date().toISOString(),programName:currentProgName,programNotes,startDate:sd?sd.toISOString():null,maxTargets,progressionConfig:pC,
@@ -122,10 +123,50 @@ function confirmExport(){
         })
     };
     const sn=currentProgName.replace(/[^a-z0-9_\-]/gi,'_').toLowerCase()||'programme';
-    const blob=new Blob([JSON.stringify(program,null,4)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=sn+'.json';a.click();
+    const json=JSON.stringify(program,null,4);
+    if(mode==='mail') sendProgramByMail(json, sn+'.json', currentProgName||sn);
+    else downloadProgramFile(json, sn+'.json');
     closeModals();
     syncClientProgram(); // Mise à jour après export
+}
+
+function downloadProgramFile(json, fileName){
+    const blob=new Blob([json],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+
+// ======================== ENVOI PAR MAIL ========================
+// Une page web ne peut pas ouvrir Mail avec à la fois le destinataire ET une pièce jointe.
+// • iPhone (feuille de partage iOS) : le .json part en pièce jointe, l'objet est proposé,
+//   et l'adresse est copiée dans le presse-papiers (à coller dans « À »). Nécessite HTTPS.
+// • Sinon (ordinateur…) : le .json est téléchargé et le mail s'ouvre avec destinataire + objet ;
+//   il reste à joindre le fichier.
+const EXPORT_MAIL_TO='mxvf.share@gmail.com';
+const EXPORT_MAIL_SUBJECT='WeEeEeeee FDP, oublie pas de mettre la PJ.';
+function sendProgramByMail(json, fileName, progName){
+    const subject=EXPORT_MAIL_SUBJECT;
+    // Le partage de fichiers n'existe qu'en HTTPS (pas sur http://IP-locale).
+    // On essaie plusieurs types : certains navigateurs refusent application/json.
+    let file=null;
+    if(window.isSecureContext&&navigator.share&&navigator.canShare){
+        for(const type of ['application/json','text/plain','']){
+            try{ const f=new File([json],fileName,type?{type}:{}); if(navigator.canShare({files:[f]})){ file=f; break; } }catch(e){}
+        }
+    }
+    if(file){
+        try{ navigator.clipboard&&navigator.clipboard.writeText(EXPORT_MAIL_TO).catch(()=>{}); }catch(e){}
+        // Fichier seul (+ titre) : avec un texte en plus, iOS peut ne transmettre que le texte à Mail.
+        navigator.share({files:[file],title:subject})
+            .catch(err=>{ if(err&&err.name!=='AbortError') mailFallback(json,fileName,subject,progName); });
+        return;
+    }
+    mailFallback(json,fileName,subject,progName);
+}
+function mailFallback(json, fileName, subject, progName){
+    downloadProgramFile(json,fileName);
+    const body=`Bonjour,\n\nVoici le plan d'entrainement de ${progName}.\n(Pièce jointe : ${fileName} — le fichier vient d'être téléchargé, ajoute-le à ce mail.)`;
+    setTimeout(()=>{ window.location.href=`mailto:${EXPORT_MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; },400);
 }
 
 // ======================== IMPORT ========================
