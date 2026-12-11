@@ -237,6 +237,11 @@ function renderMobileDayTabs() {
     });
 }
 
+// Items de 1er niveau d'une cellule (exercices ET circuits), dans l'ordre.
+function _mobTopItems(cell) {
+    return Array.from(cell.children).filter(ch => ch.classList.contains('placed-exo') || ch.classList.contains('circuit-box'));
+}
+
 function renderMobileDayContent() {
     const content = document.getElementById('mob-day-content');
     content.innerHTML = '';
@@ -245,9 +250,9 @@ function renderMobileDayContent() {
     const cell = row.cells[mobileDayIdx + 1];
     if (!cell) return;
 
-    const exos = Array.from(cell.querySelectorAll('.placed-exo'));
+    const items = _mobTopItems(cell);
 
-    if (exos.length === 0) {
+    if (items.length === 0) {
         content.innerHTML = `
             <div style="
                 display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -256,95 +261,151 @@ function renderMobileDayContent() {
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5;"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
                 <div style="font-size:14px;font-weight:500;color:var(--text-dim);">Repos ou journée libre</div>
                 <div style="font-size:12px;color:var(--text-faint);">Appuie sur + pour ajouter des exercices</div>
-                <div style="font-size:11px;color:var(--text-faint);opacity:.7;">ou appui long pour coller une journée</div>
+                <div style="font-size:11px;color:var(--text-faint);opacity:.7;">ou appui long pour coller une journée / créer un circuit</div>
             </div>`;
-        // swipe aussi sur la vue vide
-        _attachDaySwipe(content);
-        // Appui long 0,4 s sur une journée vide → menu (permet de coller)
+        // Appui long 0,4 s sur une journée vide → menu (coller, créer un circuit)
         _attachEmptyDayGesture(content.firstElementChild, cell);
         return;
     }
 
-    exos.forEach(srcEl => {
-        const card = document.createElement('div');
-        card.style.cssText = `
-            display:flex; align-items:center; gap:12px;
-            background:${srcEl.style.backgroundColor};
-            border-left:3px solid ${srcEl.dataset.color || '#888'};
-            border-radius:12px; padding:14px 14px; margin-bottom:8px;
-            cursor:pointer; -webkit-tap-highlight-color:rgba(255,255,255,0.04);
-        `;
+    items.forEach(srcEl => {
+        if (srcEl.classList.contains('circuit-box')) content.appendChild(_buildMobileBoxCard(srcEl, cell));
+        else content.appendChild(_buildMobileExoCard(srcEl, cell));
+    });
+}
 
-        let summary = '';
+// Résumé court d'un exercice placé (sous le nom de la carte).
+function _mobSummary(srcEl) {
+    let summary = '';
+    try {
         if (srcEl.dataset.cardType === 'muscu' && srcEl.dataset.setsData) {
-            try {
-                const sets = JSON.parse(srcEl.dataset.setsData);
+            const sets = JSON.parse(srcEl.dataset.setsData);
+            const u = srcEl.dataset.unit === 'sec' ? 's' : '';
+            if (sets.length) {
                 const sr = sets.every(s => s.reps === sets[0].reps);
                 const sk = sets.every(s => s.weight === sets[0].weight);
-                if (sr && sk && sets[0]?.weight > 0) summary = `${sets.length}×${sets[0].reps} · ${sets[0].weight}kg`;
-                else if (sr) summary = `${sets.length}×${sets[0].reps}`;
+                if (sr && sk && sets[0].weight > 0) summary = `${sets.length}×${sets[0].reps}${u} · ${sets[0].weight}kg`;
+                else if (sr) summary = `${sets.length}×${sets[0].reps}${u}`;
                 else summary = `${sets.length} série${sets.length > 1 ? 's' : ''}`;
-            } catch(e) {}
-        } else if (srcEl.dataset.cardType === 'run' && srcEl.dataset.runData) {
-            try {
-                const d = JSON.parse(srcEl.dataset.runData);
-                if (d.type === 'course') summary = `${fmtDuration(d.duration)} · ${fmtPace(d.paceMin, d.paceSec)}`;
-                else summary = `${d.blocs}× @ ${fmtPace(d.effortPaceMin, d.effortPaceSec)}`;
-            } catch(e) {}
-        } else if (srcEl.dataset.cardType === 'hyrox' && srcEl.dataset.hyroxData) {
-            try {
-                const d = JSON.parse(srcEl.dataset.hyroxData);
-                summary = d.distance ? `${d.distance}m` : '';
-                if (d.weight) summary += ` · ${d.weight}kg`;
-            } catch(e) {}
-        } else if (srcEl.dataset.cardType === 'cardio' && srcEl.dataset.cardioData) {
-            try {
-                const d = JSON.parse(srcEl.dataset.cardioData);
-                if (d.duration) summary = `${d.duration}min`;
-                if (d.distance) summary += (summary ? ' · ' : '') + `${d.distance}m`;
-            } catch(e) {}
-        }
-
-        const mode = srcEl.dataset.trainingMode;
-        const MODE_BADGES = { force:'FORCE', pyramide:'PYRA', progressif:'PROG', degressif:'DEG' };
-        const badgeLabel = MODE_BADGES[mode] || '';
-
-        card.innerHTML = `
-            <div style="font-size:22px;flex-shrink:0;line-height:1;">${srcEl.dataset.emoji || '•'}</div>
-            <div style="flex:1;min-width:0;">
-                <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--text);">
-                    ${srcEl.dataset.name || ''}
-                    ${badgeLabel ? `<span style="font-size:9px;background:rgba(255,255,255,0.08);color:var(--text-dim);padding:2px 5px;border-radius:4px;font-weight:600;letter-spacing:.3px;">${badgeLabel}</span>` : ''}
-                </div>
-                <div style="font-size:12px;color:var(--text-dim);margin-top:3px;font-weight:400;">${summary}</div>
-            </div>
-            <button class="mob-card-del" style="
-                background:none;border:none;color:var(--text-faint);
-                font-size:20px;cursor:pointer;padding:6px;flex-shrink:0;line-height:1;
-                -webkit-tap-highlight-color:transparent;
-            ">×</button>
-        `;
-
-        card._srcEl = srcEl;
-        card.addEventListener('click', e => {
-            // Un geste (drag / menu) vient d'avoir lieu → on annule le clic.
-            if (card._suppressClick) { card._suppressClick = false; e.stopPropagation(); e.preventDefault(); return; }
-            if (e.target.classList.contains('mob-card-del')) {
-                srcEl.remove();
-                renderMobileView();
-                return;
             }
-            if (srcEl.dataset.cardType === 'muscu') openEditModal(srcEl);
-            else if (srcEl.dataset.cardType === 'run') openRunModal(srcEl);
-            else if (srcEl.dataset.cardType === 'hyrox') openHyroxModal(srcEl);
-            else if (srcEl.dataset.cardType === 'cardio') openCardioModal(srcEl);
-        });
-        _attachMobileCardGestures(card, srcEl, cell);
+        } else if (srcEl.dataset.cardType === 'run' && srcEl.dataset.runData) {
+            const d = JSON.parse(srcEl.dataset.runData);
+            if (d.type === 'course') summary = `${fmtDuration(d.duration)} · ${fmtPace(d.paceMin, d.paceSec)}`;
+            else summary = `${d.blocs}× @ ${fmtPace(d.effortPaceMin, d.effortPaceSec)}`;
+        } else if (srcEl.dataset.cardType === 'hyrox' && srcEl.dataset.hyroxData) {
+            const d = JSON.parse(srcEl.dataset.hyroxData);
+            summary = d.distance ? `${d.distance}m` : (d.reps ? `${d.reps} reps` : '');
+            if (d.weight) summary += (summary ? ' · ' : '') + `${d.weight}kg`;
+        } else if (srcEl.dataset.cardType === 'cardio' && srcEl.dataset.cardioData) {
+            const d = JSON.parse(srcEl.dataset.cardioData);
+            if (d.duration) summary = `${d.duration}min`;
+            if (d.distance) summary += (summary ? ' · ' : '') + `${d.distance}m`;
+            if (d.reps) summary += (summary ? ' · ' : '') + `${d.reps} reps`;
+        }
+    } catch(e) {}
+    return summary;
+}
 
-        content.appendChild(card);
+const MOB_MODE_BADGES = { force:'FORCE', pyramide:'PYRA', progressif:'PROG', degressif:'DEG' };
+
+// Carte d'un exercice (au 1er niveau OU à l'intérieur d'un circuit).
+function _buildMobileExoCard(srcEl, cell) {
+    const card = document.createElement('div');
+    card.className = 'mob-exo-card';
+    card.style.cssText = `
+        display:flex; align-items:center; gap:12px;
+        background:${srcEl.style.backgroundColor};
+        border-left:3px solid ${srcEl.dataset.color || '#888'};
+        border-radius:12px; padding:14px 14px; margin-bottom:8px;
+        cursor:pointer; -webkit-tap-highlight-color:rgba(255,255,255,0.04);
+    `;
+    const badgeLabel = MOB_MODE_BADGES[srcEl.dataset.trainingMode] || '';
+    card.innerHTML = `
+        <div style="font-size:22px;flex-shrink:0;line-height:1;">${srcEl.dataset.emoji || '•'}</div>
+        <div style="flex:1;min-width:0;">
+            <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--text);">
+                ${srcEl.dataset.name || ''}
+                ${badgeLabel ? `<span style="font-size:9px;background:rgba(255,255,255,0.08);color:var(--text-dim);padding:2px 5px;border-radius:4px;font-weight:600;letter-spacing:.3px;">${badgeLabel}</span>` : ''}
+            </div>
+            <div style="font-size:12px;color:var(--text-dim);margin-top:3px;font-weight:400;">${_mobSummary(srcEl)}</div>
+        </div>
+        <button class="mob-card-del" style="
+            background:none;border:none;color:var(--text-faint);
+            font-size:20px;cursor:pointer;padding:6px;flex-shrink:0;line-height:1;
+            -webkit-tap-highlight-color:transparent;
+        ">×</button>
+    `;
+    card._srcEl = srcEl;
+    card.addEventListener('click', e => {
+        e.stopPropagation();
+        // Un geste (drag / menu) vient d'avoir lieu → on annule le clic.
+        if (card._suppressClick) { card._suppressClick = false; e.preventDefault(); return; }
+        if (e.target.classList.contains('mob-card-del')) {
+            srcEl.remove();
+            renderMobileView();
+            syncClientProgram();
+            return;
+        }
+        if (srcEl.dataset.cardType === 'muscu') openEditModal(srcEl);
+        else if (srcEl.dataset.cardType === 'run') openRunModal(srcEl);
+        else if (srcEl.dataset.cardType === 'hyrox') openHyroxModal(srcEl);
+        else if (srcEl.dataset.cardType === 'cardio') openCardioModal(srcEl);
     });
+    _attachMobileCardGestures(card, srcEl, cell, card);
+    return card;
+}
 
-    _attachDaySwipe(content);
+// Carte d'un circuit : entête éditable (nom, tours, repos), ses exercices,
+// bouton d'ajout. Les modifs sont écrites dans la box du tableau (source unique).
+function _buildMobileBoxCard(box, cell) {
+    const drop = box.querySelector('.box-drop');
+    const wrap = document.createElement('div');
+    wrap.className = 'mob-box';
+    wrap._srcEl = box;
+    wrap.innerHTML = `
+        <div class="mob-box-head">
+            <span class="mob-box-grip" title="Déplacer le circuit">⠿</span>
+            <input class="mob-box-name" maxlength="40" placeholder="Circuit">
+            <label class="mob-box-param">×<input class="mob-box-rounds" inputmode="numeric"></label>
+            <label class="mob-box-param"><input class="mob-box-rest" inputmode="numeric">s</label>
+            <button class="mob-box-del" title="Supprimer le circuit">×</button>
+        </div>
+        <div class="mob-box-body">
+            <div class="mob-box-list"></div>
+            <button class="mob-box-add">+ Ajouter au circuit</button>
+        </div>`;
+    const nameIn = wrap.querySelector('.mob-box-name');
+    const roundsIn = wrap.querySelector('.mob-box-rounds');
+    const restIn = wrap.querySelector('.mob-box-rest');
+    nameIn.value = box.dataset.boxName || 'Circuit';
+    roundsIn.value = box.dataset.rounds || 1;
+    restIn.value = box.dataset.restSec || 0;
+    // Recopie dans la box du tableau (dataset + champs desktop) puis synchro.
+    const bind = (input, key, deskSel, parse) => input.addEventListener('input', () => {
+        const v = parse(input.value);
+        box.dataset[key] = v;
+        const d = box.querySelector(deskSel); if (d) d.value = v;
+        syncClientProgram();
+    });
+    bind(nameIn, 'boxName', '.box-name', v => v);
+    bind(roundsIn, 'rounds', '.box-rounds', v => parseInt(v) || 1);
+    bind(restIn, 'restSec', '.box-rest', v => parseInt(v) || 0);
+    wrap.querySelector('.mob-box-del').addEventListener('click', e => {
+        e.stopPropagation();
+        const n = drop ? drop.querySelectorAll(':scope > .placed-exo').length : 0;
+        if (n && !confirm(`Supprimer le circuit et ses ${n} exercice${n > 1 ? 's' : ''} ?`)) return;
+        box.remove(); renderMobileView(); syncClientProgram();
+    });
+    wrap.querySelector('.mob-box-add').addEventListener('click', e => { e.stopPropagation(); if (drop) openMobileSearch(drop); });
+
+    const list = wrap.querySelector('.mob-box-list');
+    const exos = drop ? Array.from(drop.querySelectorAll(':scope > .placed-exo')) : [];
+    if (!exos.length) list.innerHTML = '<div class="mob-box-empty">Circuit vide</div>';
+    exos.forEach(el => list.appendChild(_buildMobileExoCard(el, cell)));
+
+    // Déplacement du circuit entier : poignée ⠿ uniquement (les champs restent éditables).
+    _attachMobileCardGestures(wrap, box, cell, wrap.querySelector('.mob-box-grip'));
+    return wrap;
 }
 
 // ── SWIPE JOURS ───────────────────────────────────────────────────────────────
@@ -414,7 +475,6 @@ function _initDaySwiper() {
     }, { passive: true });
 }
 
-function _attachDaySwipe(el) { /* no-op — géré par _initDaySwiper sur le conteneur fixe */ }
 
 // ── GESTES TACTILES SUR UNE CARTE (déplacer / menu journée) ──────────────────
 //  Appui 0,1 s  → l'exercice se soulève, on le glisse pour le réordonner.
@@ -425,21 +485,28 @@ function _getMobileAfterCard(cont, y, dragCard) {
     els.forEach(c => { const b = c.getBoundingClientRect(); const o = y - b.top - b.height/2; if (o < 0 && o > off) { off = o; closest = c; } });
     return closest; // null => insérer en fin
 }
-function _attachMobileCardGestures(card, srcEl, cell) {
+// card   : élément visuel qui se soulève (carte exo OU carte circuit)
+// srcEl  : élément du tableau correspondant (.placed-exo OU .circuit-box)
+// cell   : cellule du jour (pour le menu)
+// handle : zone qui reçoit le geste (la carte, ou la poignée ⠿ d'un circuit)
+// Le réordonnancement reste dans le même conteneur (jour, ou intérieur du circuit).
+function _attachMobileCardGestures(card, srcEl, cell, handle) {
+    handle = handle || card;
     let t05 = null, t15 = null, startX = 0, startY = 0, mode = null, line = null;
     const lift   = () => { card.style.transition = 'transform .12s, box-shadow .12s, opacity .12s'; card.style.transform = 'scale(0.98)'; card.style.opacity = '0.6'; card.style.boxShadow = '0 8px 24px rgba(0,0,0,0.5)'; if (navigator.vibrate) navigator.vibrate(15); };
     const unlift = () => { card.style.transform = ''; card.style.opacity = ''; card.style.boxShadow = ''; };
     const clearTimers = () => { clearTimeout(t05); clearTimeout(t15); };
     const dropLine = () => { const d = document.createElement('div'); d.className = 'mob-drop-line'; d.style.cssText = 'height:3px;background:var(--accent);border-radius:2px;margin:3px 2px;box-shadow:0 0 6px var(--accent);'; return d; };
 
-    card.addEventListener('touchstart', e => {
+    handle.addEventListener('touchstart', e => {
         if (e.touches.length !== 1) return;
+        e.stopPropagation(); // une carte dans un circuit ne déclenche pas le circuit
         startX = e.touches[0].clientX; startY = e.touches[0].clientY; mode = null;
         t05 = setTimeout(() => { if (mode === null) { mode = 'armed'; lift(); } }, 100);
         t15 = setTimeout(() => { if (mode === 'armed') { mode = 'menu'; unlift(); card._suppressClick = true; _showMobileDayMenu(cell); } }, 400);
     }, { passive: true });
 
-    card.addEventListener('touchmove', e => {
+    handle.addEventListener('touchmove', e => {
         if (e.touches.length !== 1) return;
         const x = e.touches[0].clientX, y = e.touches[0].clientY;
         const dx = x - startX, dy = y - startY;
@@ -461,15 +528,18 @@ function _attachMobileCardGestures(card, srcEl, cell) {
         }
     }, { passive: false });
 
-    card.addEventListener('touchend', () => {
+    handle.addEventListener('touchend', () => {
         clearTimers();
         if (mode === 'dragging') {
             let afterCard = null;
             if (line) { afterCard = line.nextElementSibling; while (afterCard && !afterCard._srcEl) afterCard = afterCard.nextElementSibling; line.remove(); line = null; }
             unlift();
+            const parent = srcEl.parentElement; // cellule OU .box-drop du circuit
             const targetSrc = (afterCard && afterCard !== card) ? afterCard._srcEl : null;
-            if (targetSrc) cell.insertBefore(srcEl, targetSrc);
-            else cell.appendChild(srcEl);
+            if (parent) {
+                if (targetSrc && targetSrc.parentElement === parent) parent.insertBefore(srcEl, targetSrc);
+                else parent.appendChild(srcEl);
+            }
             card._suppressClick = true;
             renderMobileView();
             syncClientProgram();
@@ -479,7 +549,7 @@ function _attachMobileCardGestures(card, srcEl, cell) {
         mode = null;
     }, { passive: true });
 
-    card.addEventListener('touchcancel', () => { clearTimers(); if (line) { line.remove(); line = null; } unlift(); mode = null; }, { passive: true });
+    handle.addEventListener('touchcancel', () => { clearTimers(); if (line) { line.remove(); line = null; } unlift(); mode = null; }, { passive: true });
 }
 
 // Appui long 0,4 s sur une journée VIDE → menu (pour coller). Pas de drag possible.
@@ -504,7 +574,7 @@ function _attachEmptyDayGesture(el, cell) {
 function _closeMobileDayMenu() { const m = document.getElementById('mob-day-menu'); if (m) m.remove(); }
 function _showMobileDayMenu(cell) {
     _closeMobileDayMenu();
-    const count = cell.querySelectorAll('.placed-exo').length;
+    const count = _mobTopItems(cell).length;
     const hasClip = !!dayClipboard;
     const overlay = document.createElement('div');
     overlay.id = 'mob-day-menu';
@@ -522,8 +592,10 @@ function _showMobileDayMenu(cell) {
         if (!disabled) b.onclick = () => { fn(); _closeMobileDayMenu(); };
         sheet.appendChild(b);
     };
+    mk('🔁  Créer un circuit', 'var(--text)', () => { createBox(cell, {}); renderMobileView(); syncClientProgram(); }, false);
     mk('📋  Copier la journée', 'var(--text)', () => copyDay(cell), count === 0);
     mk('📌  Coller ici' + (hasClip ? ` (${dayClipboard.length})` : ''), 'var(--green)', () => { pasteDay(cell); renderMobileView(); }, !hasClip);
+    if (boxClipboard) mk('🔁  Coller le circuit · ' + (boxClipboard.name || ''), 'var(--green)', () => { pasteBox(cell); renderMobileView(); }, false);
     mk('🗑  Vider la journée', 'var(--red)', () => { clearDay(cell); renderMobileView(); }, count === 0);
     mk('Annuler', 'var(--text-dim)', () => {}, false);
     overlay.appendChild(sheet);
@@ -545,6 +617,7 @@ function mobileAddWeek() {
     mobileWeekIdx = tbody.rows.length - 1;
     mobileDayIdx = getMobileDayOrder()[0];
     renderMobileView();
+    syncClientProgram();
 }
 
 function mobileDeleteWeek() {
@@ -559,6 +632,7 @@ function mobileDeleteWeek() {
         if (mobileWeekIdx < 0) mobileWeekIdx = 0;
         updateTableAndDeload();
         renderMobileView();
+        syncClientProgram();
     }
 }
 
@@ -588,7 +662,7 @@ function mobMenuAction(action) {
     } else if (action === 'export') {
         openProgressionModal();
     } else if (action === 'import') {
-        document.getElementById('modal-import-overlay').style.display = 'flex';
+        openImportModal();
     } else if (action === 'date') {
         const bar = document.getElementById('mob-date-bar');
         if (!bar) return;
@@ -602,6 +676,7 @@ function mobMenuAction(action) {
             localStorage.removeItem('benchmaster_progname');
             localStorage.removeItem('benchmaster_notes');
             localStorage.removeItem('benchmaster_maxes');
+            localStorage.removeItem('benchmaster_progression');
             location.reload();
         }
     }
@@ -631,10 +706,11 @@ function getMobileDayOrder() {
 // ── MOBILE SEARCH (bottom sheet) ─────────────────────────────────────────────
 let _mobSearchActiveMethod = null;
 
-function openMobileSearch() {
+// target (optionnel) : .box-drop d'un circuit ; sinon la journée affichée.
+function openMobileSearch(target) {
     const row = tbody.rows[mobileWeekIdx];
     if (!row) return;
-    floatingTargetCell = row.cells[mobileDayIdx + 1];
+    floatingTargetCell = (target && target.nodeType === 1) ? target : row.cells[mobileDayIdx + 1];
 
     const sheet = document.getElementById('mobile-search-sheet');
     if (!sheet) return;
@@ -818,28 +894,28 @@ function _toggleMobGrp(id, btn) {
 function _getMobGroupsForMethod(methodId, norm) {
     if (methodId === 'run') {
         return [
-            { label:'Sortie', items: runLibrary.filter(r => r.type==='course' && (!norm || normalizeString(r.name.toLowerCase()).includes(norm))).map(d=>({type:'run',data:d})) },
-            { label:'Fractionné', items: runLibrary.filter(r => r.type==='fractionne' && (!norm || normalizeString(r.name.toLowerCase()).includes(norm))).map(d=>({type:'run',data:d})) },
-            { label:'Renfo Run', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || normalizeString(ex.name.toLowerCase()).includes(norm))).map(d=>({type:'muscu',data:d})) },
+            { label:'Sortie', items: runLibrary.filter(r => r.type==='course' && (!norm || libMatches(r, norm))).map(d=>({type:'run',data:d})) },
+            { label:'Fractionné', items: runLibrary.filter(r => r.type==='fractionne' && (!norm || libMatches(r, norm))).map(d=>({type:'run',data:d})) },
+            { label:'Renfo Run', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || libMatches(ex, norm))).map(d=>({type:'muscu',data:d})) },
         ];
     }
     if (methodId === 'hyrox') {
         return [
-            { label:'Stations', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Station') && (!norm || normalizeString(h.name.toLowerCase()).includes(norm))).map(d=>({type:'hyrox',data:d})) },
-            { label:'Course', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Course') && (!norm || normalizeString(h.name.toLowerCase()).includes(norm))).map(d=>({type:'hyrox',data:d})) },
-            { label:'Renfo', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || normalizeString(ex.name.toLowerCase()).includes(norm))).map(d=>({type:'muscu',data:d})) },
+            { label:'Stations', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Station') && (!norm || libMatches(h, norm))).map(d=>({type:'hyrox',data:d})) },
+            { label:'Course', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Course') && (!norm || libMatches(h, norm))).map(d=>({type:'hyrox',data:d})) },
+            { label:'Renfo', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || libMatches(ex, norm))).map(d=>({type:'muscu',data:d})) },
         ];
     }
     if (methodId === 'cardio') {
         const def = trainingMethods['cardio'] || {};
         return Object.entries(def).map(function(entry) {
-            return { label: entry[0], items: cardioLibrary.filter(c => c.categories.some(cat => entry[1].includes(cat)) && (!norm || normalizeString(c.name.toLowerCase()).includes(norm))).map(d=>({type:'cardio',data:d})) };
+            return { label: entry[0], items: cardioLibrary.filter(c => c.categories.some(cat => entry[1].includes(cat)) && (!norm || libMatches(c, norm))).map(d=>({type:'cardio',data:d})) };
         });
     }
     const key = methodId === 'pdc' ? 'pdc' : methodId;
     const def = trainingMethods[key] || {};
     return Object.entries(def).map(function(entry) {
-        return { label: entry[0], items: exerciseLibrary.filter(ex => ex.categories.some(c => entry[1].includes(c)) && (!norm || normalizeString(ex.name.toLowerCase()).includes(norm) || ex.categories.some(c => normalizeString(c.toLowerCase()).includes(norm)))).map(d=>({type:'muscu',data:d})) };
+        return { label: entry[0], items: exerciseLibrary.filter(ex => ex.categories.some(c => entry[1].includes(c)) && (!norm || libMatches(ex, norm))).map(d=>({type:'muscu',data:d})) };
     });
 }
 
@@ -877,12 +953,12 @@ function _renderMobSearchResults(term) {
     const norm = normalizeString(term.toLowerCase().trim());
     let allItems = [];
     exerciseLibrary.forEach(ex => {
-        if (normalizeString(ex.name.toLowerCase()).includes(norm) || ex.categories.some(c => normalizeString(c.toLowerCase()).includes(norm)))
+        if (libMatches(ex, norm))
             allItems.push({ type:'muscu', data:ex });
     });
-    runLibrary.forEach(r => { if (normalizeString(r.name.toLowerCase()).includes(norm)) allItems.push({ type:'run', data:r }); });
-    hyroxLibrary.forEach(h => { if (normalizeString(h.name.toLowerCase()).includes(norm)) allItems.push({ type:'hyrox', data:h }); });
-    cardioLibrary.forEach(c => { if (normalizeString(c.name.toLowerCase()).includes(norm)) allItems.push({ type:'cardio', data:c }); });
+    runLibrary.forEach(r => { if (libMatches(r, norm)) allItems.push({ type:'run', data:r }); });
+    hyroxLibrary.forEach(h => { if (libMatches(h, norm)) allItems.push({ type:'hyrox', data:h }); });
+    cardioLibrary.forEach(c => { if (libMatches(c, norm)) allItems.push({ type:'cardio', data:c }); });
 
     if (!allItems.length) {
         body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-dim);font-size:13px;">Aucun résultat pour « ' + term + ' »</div>';
@@ -961,17 +1037,13 @@ function buildMobileSearchSheet() {
     });
 }
 
-// ── VUE CLIENT (fullscreen style view.html) ──────────────────────────────────
-let clientViewActive = false;
-let clientSelectedDate = new Date();
-
 // ── VUE CLIENT (ouvre view.html avec les données du programme) ─────────────────
 function getTargetDateFromMobile() {
     const startDateStr = document.getElementById('start-date').value;
     if (!startDateStr) return new Date();
     const startDate = new Date(startDateStr + 'T00:00:00');
     const weekOffset = mobileWeekIdx;
-    const dayOffset = mobileDayIdx;
+    const dayOffset = getMobileDayOrder().indexOf(mobileDayIdx); // la semaine commence au jour de début
     const target = new Date(startDate);
     target.setDate(startDate.getDate() + weekOffset * 7 + dayOffset);
     return target;
@@ -984,319 +1056,6 @@ function openClientView() {
     const programData = exportProgramData();
     localStorage.setItem('benchmaster_client_program', JSON.stringify(programData));
     window.open('view.html', '_blank');
-}
-
-function _exportItemFromEl(el) {
-    const item = { cardType: el.dataset.cardType };
-    if (el.dataset.cardType === 'muscu') {
-        item.id = el.dataset.id; item.name = el.dataset.name; item.emoji = el.dataset.emoji; item.color = el.dataset.color;
-        item.materielId = el.dataset.materielId; item.trainingMode = el.dataset.trainingMode || 'normal';
-        if (el.dataset.unit) item.unit = el.dataset.unit;
-        item.pyramideConfig = el.dataset.pyramideConfig || null;
-        item.progressionConfig = el.dataset.progressionConfig ? (function(){try{return JSON.parse(el.dataset.progressionConfig);}catch(e){return null;}})() : null;
-        try { item.sets = JSON.parse(el.dataset.setsData); } catch(e) { item.sets = []; }
-    } else if (el.dataset.cardType === 'run') {
-        item.name = el.dataset.name; item.emoji = el.dataset.emoji; item.color = el.dataset.color; item.runId = el.dataset.runId;
-        try { item.runData = JSON.parse(el.dataset.runData); } catch(e) { item.runData = {}; }
-    } else if (el.dataset.cardType === 'hyrox') {
-        item.name = el.dataset.name; item.emoji = el.dataset.emoji; item.color = el.dataset.color; item.hyroxId = el.dataset.hyroxId;
-        try { item.hyroxData = JSON.parse(el.dataset.hyroxData); } catch(e) { item.hyroxData = {}; }
-    } else if (el.dataset.cardType === 'cardio') {
-        item.name = el.dataset.name; item.emoji = el.dataset.emoji; item.color = el.dataset.color; item.cardioId = el.dataset.cardioId;
-        try { item.cardioData = JSON.parse(el.dataset.cardioData); } catch(e) { item.cardioData = {}; }
-    } else { return null; }
-    return item;
-}
-function exportProgramData() {
-    // Exporter toutes les semaines
-    const weeks = [];
-    for (let i = 0; i < tbody.rows.length; i++) {
-        const row = tbody.rows[i];
-        const days = {};
-        DAYS.forEach((dayName, idx) => {
-            const cell = row.cells[idx + 1];
-            const items = [];
-            // Items de 1er niveau, dans l'ordre : exercices ET circuits (box).
-            Array.from(cell.children).forEach(ch => {
-                if (ch.classList.contains('placed-exo')) {
-                    const it = _exportItemFromEl(ch); if (it) items.push(it);
-                } else if (ch.classList.contains('circuit-box')) {
-                    items.push({
-                        cardType: 'box',
-                        name: ch.dataset.boxName || 'Circuit',
-                        rounds: parseInt(ch.dataset.rounds) || 1,
-                        restSec: parseInt(ch.dataset.restSec) || 0,
-                        items: Array.from(ch.querySelectorAll('.box-drop > .placed-exo')).map(_exportItemFromEl).filter(Boolean)
-                    });
-                }
-            });
-            days[dayName] = items;
-        });
-        weeks.push({
-            week: i + 1,
-            deload: row.cells[0].getAttribute('data-deload') === 'true',
-            days: days
-        });
-    }
-    
-    const startDate = document.getElementById('start-date').value;
-    const maxTargetsData = JSON.parse(localStorage.getItem('benchmaster_maxes') || '{}');
-    const progName = currentProgName || 'mon_programme';
-    
-    return {
-        programName: progName,
-        startDate: startDate,
-        weeks: weeks,
-        maxTargets: maxTargetsData,
-        progressionConfig: progressionConfig || {},
-        programNotes: programNotes || ''
-    };
-}
-
-function renderClientView() {
-    const dateLabel = document.getElementById('client-date-label');
-    const dateDisplay = document.getElementById('client-date');
-    const cardDiv = document.getElementById('client-card');
-    
-    const today = new Date();
-    const diff = Math.round((clientSelectedDate - today) / 86400000);
-    if (diff === 0) dateLabel.textContent = "Aujourd'hui";
-    else if (diff === 1) dateLabel.textContent = "Demain";
-    else if (diff === -1) dateLabel.textContent = "Hier";
-    else dateLabel.textContent = clientSelectedDate.toLocaleDateString('fr-FR', { weekday: 'long' });
-    dateDisplay.textContent = clientSelectedDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-    
-    // Récupérer les données pour la date sélectionnée
-    const workout = getWorkoutForDate(clientSelectedDate);
-    if (!workout || workout.blocks.length === 0) {
-        cardDiv.innerHTML = `
-            <div style="text-align:center; padding:40px 0;">
-                <div style="font-size:48px; margin-bottom:12px;">🧘</div>
-                <div style="font-size:18px; font-weight:700;">Repos</div>
-                <div style="font-size:13px; color:var(--text-dim); margin-top:4px;">Aucun exercice programmé</div>
-            </div>
-        `;
-        return;
-    }
-    
-    const isDeload = workout.isDeload ? '<span class="deload-chip" style="background:rgba(255,214,10,0.15); color:#ffd60a; font-size:10px; padding:2px 8px; border-radius:5px; margin-left:8px;">Deload</span>' : '';
-    
-    cardDiv.innerHTML = `
-        <div style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <div style="font-size:13px; color:var(--text-dim);">Semaine ${workout.week}${isDeload}</div>
-                <div style="font-size:15px; font-weight:700;">${workout.dayName}</div>
-            </div>
-            <div style="font-size:20px; font-weight:800; background:linear-gradient(135deg,#0a84ff,#bf5af2); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;">
-                ${workout.blocks.length} ex.
-            </div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:12px;">
-            ${workout.blocks.map(block => renderClientBlock(block)).join('')}
-        </div>
-    `;
-}
-
-function getWorkoutForDate(date) {
-    // Extraire le programme actuel depuis le tableau
-    const weeks = [];
-    for (let i = 0; i < tbody.rows.length; i++) {
-        const row = tbody.rows[i];
-        const days = {};
-        DAYS.forEach((dayName, idx) => {
-            const cell = row.cells[idx + 1];
-            const items = [];
-            cell.querySelectorAll('.placed-exo').forEach(el => {
-                const item = { cardType: el.dataset.cardType };
-                if (el.dataset.cardType === 'muscu') {
-                    item.id = el.dataset.id;
-                    item.name = el.dataset.name;
-                    item.emoji = el.dataset.emoji;
-                    item.color = el.dataset.color;
-                    item.trainingMode = el.dataset.trainingMode;
-                    item.sets = JSON.parse(el.dataset.setsData);
-                } else if (el.dataset.cardType === 'run') {
-                    item.name = el.dataset.name;
-                    item.emoji = el.dataset.emoji;
-                    item.color = el.dataset.color;
-                    item.runData = JSON.parse(el.dataset.runData);
-                } else if (el.dataset.cardType === 'hyrox') {
-                    item.name = el.dataset.name;
-                    item.emoji = el.dataset.emoji;
-                    item.color = el.dataset.color;
-                    item.hyroxData = JSON.parse(el.dataset.hyroxData);
-                } else if (el.dataset.cardType === 'cardio') {
-                    item.name = el.dataset.name;
-                    item.emoji = el.dataset.emoji;
-                    item.color = el.dataset.color;
-                    item.cardioData = JSON.parse(el.dataset.cardioData);
-                }
-                items.push(item);
-            });
-            days[dayName] = items;
-        });
-        weeks.push({
-            week: i + 1,
-            deload: row.cells[0].getAttribute('data-deload') === 'true',
-            days: days
-        });
-    }
-    
-    const startDateStr = document.getElementById('start-date').value;
-    if (!startDateStr || weeks.length === 0) return null;
-    const startDate = new Date(startDateStr + 'T00:00:00');
-    const diffDays = Math.floor((date - startDate) / 86400000);
-    if (diffDays < 0) return null;
-    const weekIndex = Math.floor(diffDays / 7) % weeks.length;
-    const weekData = weeks[weekIndex];
-    const dayName = DAYS_FR[date.getDay()];
-    const blocks = weekData.days[dayName] || [];
-    return {
-        week: weekData.week,
-        isDeload: weekData.deload,
-        dayName: dayName,
-        blocks: blocks
-    };
-}
-
-function renderClientBlock(block) {
-    const col = block.color || '#fff';
-    const em = block.emoji || '🏋️';
-    const bg = col + '10';
-    
-    if (block.cardType === 'muscu') {
-        const rows = block.sets.map(s => {
-            const wStr = s.weight != null ? `${Math.round(s.weight * 4) / 4} kg` : (s.pct ? `${s.pct}%` : '—');
-            const meta = s.reps ? `${s.reps} reps` : '';
-            return `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
-                        <div><span style="font-weight:600;">${s.tech || 'Normal'}</span>${meta ? `<span style="color:var(--text-dim); margin-left:8px; font-size:11px;">${meta}</span>` : ''}</div>
-                        <div style="font-weight:700; color:${col};">${wStr}</div>
-                    </div>`;
-        }).join('');
-        const modeBadge = block.trainingMode && block.trainingMode !== 'normal' ? `<span style="font-size:9px; background:rgba(255,255,255,0.1); padding:2px 6px; border-radius:4px; margin-left:8px;">${block.trainingMode.toUpperCase()}</span>` : '';
-        return `<div style="background:${bg}; border-left:4px solid ${col}; border-radius:16px; padding:12px;">
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-                        <div style="width:32px; height:32px; background:${col}22; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px;">${em}</div>
-                        <div><div style="font-weight:700;">${block.name}${modeBadge}</div><div style="font-size:11px; color:var(--text-dim);">${block.sets.length} série(s)</div></div>
-                    </div>
-                    <div>${rows}</div>
-                </div>`;
-    }
-    
-    if (block.cardType === 'run') {
-        const d = block.runData;
-        let info = '';
-        if (d.type === 'course') {
-            info = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                        <div><div style="font-size:10px; color:var(--text-dim);">Distance</div><div style="font-weight:700;">${d.distance ? d.distance + ' km' : '—'}</div></div>
-                        <div><div style="font-size:10px; color:var(--text-dim);">Allure</div><div style="font-weight:700;">${fmtPace(d.paceMin, d.paceSec)}</div></div>
-                        <div><div style="font-size:10px; color:var(--text-dim);">Durée</div><div style="font-weight:700;">${fmtDuration(d.duration)}</div></div>
-                        ${d.zone ? `<div><div style="font-size:10px; color:var(--text-dim);">Zone</div><div style="font-weight:700;">${d.zone}</div></div>` : ''}
-                    </div>`;
-        } else {
-            const effort = d.distMode === 'distance' ? `${d.blocs}×${d.effortDist}m` : `${d.blocs}×${fmtTime(d.effortSec)}`;
-            info = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                        <div><div style="font-size:10px; color:var(--text-dim);">Structure</div><div style="font-weight:700;">${effort}</div></div>
-                        <div><div style="font-size:10px; color:var(--text-dim);">Allure</div><div style="font-weight:700;">${fmtPace(d.effortPaceMin, d.effortPaceSec)}</div></div>
-                        <div><div style="font-size:10px; color:var(--text-dim);">Récup</div><div style="font-weight:700;">${fmtTime(d.recupSec)}</div></div>
-                        ${d.zone ? `<div><div style="font-size:10px; color:var(--text-dim);">Zone</div><div style="font-weight:700;">${d.zone}</div></div>` : ''}
-                    </div>`;
-        }
-        return `<div style="background:${bg}; border-left:4px solid ${col}; border-radius:16px; padding:12px;">
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-                        <div style="width:32px; height:32px; background:${col}22; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px;">${em}</div>
-                        <div><div style="font-weight:700;">${block.name}</div><div style="font-size:11px; color:var(--text-dim);">Course</div></div>
-                    </div>
-                    ${info}
-                    ${d.notes ? `<div style="margin-top:8px; font-size:11px; color:var(--text-dim); font-style:italic;">${d.notes}</div>` : ''}
-                </div>`;
-    }
-    
-    if (block.cardType === 'hyrox') {
-        const d = block.hyroxData;
-        const parts = [];
-        if (d.distance) parts.push(`${d.distance}m`);
-        if (d.weight) parts.push(`${d.weight}kg`);
-        if (d.reps) parts.push(`${d.reps} reps`);
-        if (d.targetMin != null) parts.push(`⏱ ${d.targetMin}:${String(d.targetSec||0).padStart(2,'0')}`);
-        return `<div style="background:${bg}; border-left:4px solid ${col}; border-radius:16px; padding:12px;">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <div style="width:32px; height:32px; background:${col}22; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px;">${em}</div>
-                        <div><div style="font-weight:700;">${block.name}</div><div style="font-size:11px; color:var(--text-dim);">${parts.join(' · ')}</div></div>
-                    </div>
-                    ${d.notes ? `<div style="margin-top:8px; font-size:11px; color:var(--text-dim); font-style:italic;">${d.notes}</div>` : ''}
-                </div>`;
-    }
-    
-    if (block.cardType === 'cardio') {
-        const d = block.cardioData;
-        const parts = [];
-        if (d.duration) parts.push(`${d.duration}min`);
-        if (d.distance) parts.push(`${d.distance}m`);
-        if (d.reps) parts.push(`${d.reps} reps`);
-        if (d.weight) parts.push(`${d.weight}kg`);
-        if (d.resistance) parts.push(`Rés. ${d.resistance}`);
-        return `<div style="background:${bg}; border-left:4px solid ${col}; border-radius:16px; padding:12px;">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <div style="width:32px; height:32px; background:${col}22; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px;">${em}</div>
-                        <div><div style="font-weight:700;">${block.name}</div><div style="font-size:11px; color:var(--text-dim);">${parts.join(' · ')}</div></div>
-                    </div>
-                    ${d.notes ? `<div style="margin-top:8px; font-size:11px; color:var(--text-dim); font-style:italic;">${d.notes}</div>` : ''}
-                </div>`;
-    }
-    return '';
-}
-
-function buildClientCalendar() {
-    const calDiv = document.getElementById('client-calendar');
-    if (!calDiv) return;
-    const today = new Date();
-    const year = clientSelectedDate.getFullYear();
-    const month = clientSelectedDate.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const startOffset = (firstDay.getDay() + 6) % 7;
-    
-    let html = `<div style="text-align:center; margin-bottom:12px;">
-                    <button id="cal-prev-month" style="background:none; border:none; color:var(--accent); font-size:18px; cursor:pointer;">◀</button>
-                    <span style="margin:0 20px; font-weight:700;">${firstDay.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
-                    <button id="cal-next-month" style="background:none; border:none; color:var(--accent); font-size:18px; cursor:pointer;">▶</button>
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; margin-bottom:8px;">
-                    ${['L','M','M','J','V','S','D'].map(d => `<div style="font-size:10px; color:var(--text-dim);">${d}</div>`).join('')}
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px;">`;
-    
-    for (let i = 0; i < startOffset; i++) {
-        html += `<div style="aspect-ratio:1/1;"></div>`;
-    }
-    for (let d = 1; d <= lastDay.getDate(); d++) {
-        const date = new Date(year, month, d);
-        const isSelected = date.toDateString() === clientSelectedDate.toDateString();
-        const isToday = date.toDateString() === today.toDateString();
-        html += `<div class="client-cal-day" data-year="${year}" data-month="${month}" data-day="${d}" style="
-                    aspect-ratio:1/1; display:flex; align-items:center; justify-content:center;
-                    background:${isSelected ? 'var(--accent)' : (isToday ? 'rgba(255,255,255,0.1)' : 'transparent')};
-                    border-radius:50%; font-weight:${isSelected ? '700' : '400'}; cursor:pointer;
-                ">${d}</div>`;
-    }
-    html += `</div>`;
-    calDiv.innerHTML = html;
-    
-    calDiv.querySelectorAll('.client-cal-day').forEach(day => {
-        day.onclick = () => {
-            const y = parseInt(day.dataset.year);
-            const m = parseInt(day.dataset.month);
-            const d = parseInt(day.dataset.day);
-            clientSelectedDate = new Date(y, m, d);
-            renderClientView();
-            calDiv.style.display = 'none';
-        };
-    });
-    const prevBtn = document.getElementById('cal-prev-month');
-    const nextBtn = document.getElementById('cal-next-month');
-    if (prevBtn) prevBtn.onclick = () => { clientSelectedDate.setMonth(clientSelectedDate.getMonth() - 1); renderClientView(); buildClientCalendar(); };
-    if (nextBtn) nextBtn.onclick = () => { clientSelectedDate.setMonth(clientSelectedDate.getMonth() + 1); renderClientView(); buildClientCalendar(); };
 }
 
 // ── HOOK INTO MODAL CLOSE ────────────────────────────────────────────────────

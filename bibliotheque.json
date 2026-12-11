@@ -694,6 +694,27 @@
             "video": "youtube.com"
         },
         {
+            "id": "deadlift_halteres",
+            "name": "Soulevé de Terre Haltères",
+            "emoji": "🦵",
+            "color": "#30d158",
+            "materielId": "haltere",
+            "categories": [
+                "Dos",
+                "Jambes",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 3,
+            "defaultWeight": 30,
+            "techniques": [
+                "Normal",
+                "Sumo",
+                "Pause"
+            ],
+            "video": "youtube.com"
+        },
+        {
             "id": "rdl",
             "name": "Romanian Deadlift",
             "emoji": "🦵",
@@ -710,6 +731,27 @@
             "techniques": [
                 "Normal",
                 "Pause"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "rdl_halteres",
+            "name": "Romanian Deadlift Haltères",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "haltere",
+            "categories": [
+                "Jambes",
+                "Dos",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 8,
+            "defaultWeight": 26,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -828,6 +870,27 @@
             "video": "youtube.com"
         },
         {
+            "id": "dc_incline_halteres",
+            "name": "DC Incliné Haltères",
+            "emoji": "🏋️",
+            "color": "#ff453a",
+            "materielId": "haltere",
+            "categories": [
+                "Pecs",
+                "Push"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 8,
+            "defaultWeight": 22,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Prise neutre",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
             "id": "dc_decline",
             "name": "DC Décliné",
             "emoji": "🏋️",
@@ -843,6 +906,26 @@
             "techniques": [
                 "Normal",
                 "Pause"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "dc_decline_halteres",
+            "name": "DC Décliné Haltères",
+            "emoji": "🏋️",
+            "color": "#ff453a",
+            "materielId": "haltere",
+            "categories": [
+                "Pecs",
+                "Push"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 8,
+            "defaultWeight": 24,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -882,7 +965,8 @@
                 "Normal",
                 "Série dégressive",
                 "Pause",
-                "Marteau"
+                "Marteau",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -901,7 +985,8 @@
             "defaultWeight": 10,
             "techniques": [
                 "Normal",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -921,7 +1006,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Prise neutre"
+                "Prise neutre",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -940,7 +1026,8 @@
             "defaultWeight": 45,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -965,6 +1052,28 @@
             "video": "youtube.com"
         },
         {
+            "id": "rowing_halteres",
+            "name": "Rowing Haltères",
+            "emoji": "🚣",
+            "color": "#30d158",
+            "materielId": "haltere",
+            "categories": [
+                "Dos",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 8,
+            "defaultWeight": 22,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Penché",
+                "Appui banc incliné",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
             "id": "elevations_laterales",
             "name": "Élévations Latérales",
             "emoji": "🦾",
@@ -979,7 +1088,8 @@
             "defaultWeight": 8,
             "techniques": [
                 "Normal",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -999,7 +1109,8 @@
             "defaultWeight": 100,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1018,7 +1129,8 @@
             "defaultWeight": 40,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1038,7 +1150,8 @@
             "defaultWeight": 35,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1059,7 +1172,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Contraction max"
+                "Contraction max",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1584,6 +1698,26 @@
             "video": "youtube.com"
         },
         {
+            "id": "hip_thrust_halteres",
+            "name": "Hip Thrust Haltère",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "haltere",
+            "categories": [
+                "Jambes",
+                "Legs"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 30,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
             "id": "hack_squat",
             "name": "Hack Squat",
             "emoji": "🦵",
@@ -1619,7 +1753,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Contraction max"
+                "Contraction max",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1724,7 +1859,8 @@
                 "Normal",
                 "Pause",
                 "Incliné",
-                "Décliné"
+                "Décliné",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1768,6 +1904,25 @@
             "video": "youtube.com"
         },
         {
+            "id": "shrug_halteres",
+            "name": "Shrug Haltères (Trapèzes)",
+            "emoji": "🆙",
+            "color": "#30d158",
+            "materielId": "haltere",
+            "categories": [
+                "Dos",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 12,
+            "defaultWeight": 30,
+            "techniques": [
+                "Normal",
+                "Pause"
+            ],
+            "video": "youtube.com"
+        },
+        {
             "id": "face_pull",
             "name": "Face Pull",
             "emoji": "🆙",
@@ -1783,7 +1938,8 @@
             "techniques": [
                 "Normal",
                 "Corde",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1802,7 +1958,8 @@
             "techniques": [
                 "Normal",
                 "Poulie",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1844,6 +2001,27 @@
                 "Normal",
                 "EZ",
                 "Derrière la tête"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "skullcrusher_halteres",
+            "name": "Skull Crusher Haltères",
+            "emoji": "💪",
+            "color": "#ffd60a",
+            "materielId": "haltere",
+            "categories": [
+                "Bras",
+                "Triceps"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 10,
+            "techniques": [
+                "Normal",
+                "Prise neutre",
+                "Derrière la tête",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1905,7 +2083,274 @@
             "techniques": [
                 "Normal",
                 "Marteau",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "mollets_debout",
+            "name": "Mollets Debout",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "machine",
+            "categories": [
+                "Jambes",
+                "Legs",
+                "Renfo Run"
+            ],
+            "defaultSets": 4,
+            "defaultReps": 15,
+            "defaultWeight": 60,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Contraction max",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "abducteurs",
+            "name": "Abducteurs",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "machine",
+            "categories": [
+                "Jambes",
+                "Legs",
+                "Renfo Run"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 15,
+            "defaultWeight": 40,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Buste penché"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "adducteurs",
+            "name": "Adducteurs",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "machine",
+            "categories": [
+                "Jambes",
+                "Legs",
+                "Renfo Run"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 15,
+            "defaultWeight": 40,
+            "techniques": [
+                "Normal",
+                "Pause"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "zercher_good_morning",
+            "name": "Zercher Good Morning",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "barre",
+            "categories": [
+                "Dos",
+                "Jambes",
+                "Legs"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 8,
+            "defaultWeight": 40,
+            "techniques": [
+                "Normal",
+                "Pause"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "ytw",
+            "name": "Y-T-W (Épaules)",
+            "emoji": "🦾",
+            "color": "#ff9f0a",
+            "materielId": "haltere",
+            "categories": [
+                "Épaules",
+                "Dos"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 2,
+            "techniques": [
+                "Normal",
+                "Banc incliné",
+                "Sans charge"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "hip_thrust_machine",
+            "name": "Hip Thrust Machine",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "machine",
+            "categories": [
+                "Jambes",
+                "Legs"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 60,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "goblet_squat",
+            "name": "Goblet Squat",
+            "emoji": "🦵",
+            "color": "#0a84ff",
+            "materielId": "haltere",
+            "categories": [
+                "Jambes",
+                "Legs",
+                "Renfo Run"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 20,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Tempo"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "dev_militaire_halteres",
+            "name": "Développé Militaire Haltères",
+            "emoji": "🦾",
+            "color": "#ff9f0a",
+            "materielId": "haltere",
+            "categories": [
+                "Épaules",
+                "Push"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 16,
+            "techniques": [
+                "Assis",
+                "Debout",
+                "Arnold",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "tirage_vertical_machine",
+            "name": "Tirage Vertical Machine",
+            "emoji": "🚣",
+            "color": "#30d158",
+            "materielId": "machine",
+            "categories": [
+                "Dos",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 50,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "pull_over_poulie",
+            "name": "Pull-Over Poulie (Dos)",
+            "emoji": "🚣",
+            "color": "#30d158",
+            "materielId": "poulie",
+            "categories": [
+                "Dos",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 12,
+            "defaultWeight": 25,
+            "techniques": [
+                "Normal",
+                "Corde",
+                "Barre droite",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "rowing_haltere_uni",
+            "name": "Tirage Horizontal Haltère (Unilatéral)",
+            "emoji": "🚣",
+            "color": "#30d158",
+            "materielId": "haltere",
+            "categories": [
+                "Dos",
+                "Pull"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 10,
+            "defaultWeight": 24,
+            "techniques": [
+                "Normal",
+                "Pause",
+                "Appui banc"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "avant_bras_poulie",
+            "name": "Avant-Bras Poulie Haute",
+            "emoji": "💪",
+            "color": "#ffd60a",
+            "materielId": "poulie",
+            "categories": [
+                "Bras"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 15,
+            "defaultWeight": 15,
+            "techniques": [
+                "Normal",
+                "Pronation",
+                "Supination",
+                "Unilatéral"
+            ],
+            "video": "youtube.com"
+        },
+        {
+            "id": "avant_bras_halteres",
+            "name": "Avant-Bras Haltères",
+            "emoji": "💪",
+            "color": "#ffd60a",
+            "materielId": "haltere",
+            "categories": [
+                "Bras"
+            ],
+            "defaultSets": 3,
+            "defaultReps": 15,
+            "defaultWeight": 10,
+            "techniques": [
+                "Curl poignet",
+                "Reverse curl",
+                "Marteau",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         }
