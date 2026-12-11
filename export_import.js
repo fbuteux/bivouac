@@ -124,16 +124,17 @@ function confirmExport(mode='download'){
     };
     const sn=currentProgName.replace(/[^a-z0-9_\-]/gi,'_').toLowerCase()||'programme';
     const json=JSON.stringify(program,null,4);
+    closeModals(); // avant l'envoi : le mail peut ouvrir sa propre fenêtre
     if(mode==='mail') sendProgramByMail(json, sn+'.json', currentProgName||sn);
     else downloadProgramFile(json, sn+'.json');
-    closeModals();
     syncClientProgram(); // Mise à jour après export
 }
 
 function downloadProgramFile(json, fileName){
     const blob=new Blob([json],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    // Délai long : sur iPhone, Safari demande confirmation avant de télécharger.
+    setTimeout(()=>URL.revokeObjectURL(a.href),300000);
 }
 
 // ======================== ENVOI PAR MAIL ========================
@@ -162,10 +163,27 @@ function sendProgramByMail(json, fileName, progName){
     }
     mailFallback(json,fileName,subject);
 }
+// Télécharge le .json, puis affiche une fenêtre avec le bouton « Ouvrir le mail ».
+// On n'ouvre plus le mail automatiquement : sur iPhone ça interrompait le téléchargement.
 function mailFallback(json, fileName, subject){
     downloadProgramFile(json,fileName);
-    const body=EXPORT_MAIL_BODY;
-    setTimeout(()=>{ window.location.href=`mailto:${EXPORT_MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; },400);
+    const href=`mailto:${EXPORT_MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(EXPORT_MAIL_BODY)}`;
+    let ov=document.getElementById('modal-mail-overlay');
+    if(!ov){ ov=document.createElement('div'); ov.id='modal-mail-overlay'; ov.className='modal-overlay'; document.body.appendChild(ov); }
+    ov.innerHTML=`<div class="modal" style="width:420px;">
+        <div class="modal-header"><h3 style="margin:0;font-size:15px;font-weight:700;">Envoyer par mail</h3></div>
+        <div class="modal-body" style="padding:18px 20px;font-size:14px;line-height:1.5;color:var(--text-2);">
+            1. Le fichier <b></b> se télécharge (confirme si ton téléphone le demande).<br>
+            2. Ouvre le mail, puis ajoute le fichier en pièce jointe.
+        </div>
+        <div class="modal-footer"><button class="btn-cancel-main" data-act="close">Fermer</button><button class="btn-cancel-main" data-act="dl" style="color:var(--text);">Re-télécharger</button><a class="btn-save-main" style="text-decoration:none;display:inline-flex;align-items:center;" href="">Ouvrir le mail</a></div>
+    </div>`;
+    ov.querySelector('.modal-body b').textContent=fileName;
+    ov.querySelector('a.btn-save-main').href=href;
+    ov.querySelector('[data-act="close"]').onclick=()=>{ov.style.display='none';};
+    ov.querySelector('[data-act="dl"]').onclick=()=>downloadProgramFile(json,fileName);
+    ov.querySelector('a.btn-save-main').addEventListener('click',()=>setTimeout(()=>{ov.style.display='none';},300));
+    ov.style.display='flex';
 }
 
 // ======================== IMPORT ========================
