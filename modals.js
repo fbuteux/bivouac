@@ -425,13 +425,14 @@ function openFloatingSearch(cell) {
 
     // Position the bar near the cell
     const rect = cell.getBoundingClientRect();
-    const barWidth = 280;
+    const z = uiZoom(); // calculs en px écran, puis ramenés à l'échelle du body
+    const barWidth = 280 * z, barHeight = 340 * z;
     let left = rect.left;
     let top = rect.bottom + 4;
     if (left + barWidth > window.innerWidth - 8) left = window.innerWidth - barWidth - 8;
-    if (top + 340 > window.innerHeight - 8) top = rect.top - 340 - 4;
-    bar.style.left = Math.max(4, left) + 'px';
-    bar.style.top = Math.max(4, top) + 'px';
+    if (top + barHeight > window.innerHeight - 8) top = rect.top - barHeight - 4;
+    bar.style.left = (Math.max(4, left) / z) + 'px';
+    bar.style.top = (Math.max(4, top) / z) + 'px';
     bar.style.display = 'flex';
     input.value = '';
     renderFloatingResults('');
@@ -495,7 +496,6 @@ function renderFloatingResults(term) {
         const btn = document.createElement('button');
         btn.className = 'float-result-item';
         btn.style.cssText = `display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;border-bottom:0.5px solid var(--divider-2);padding:9px 12px;cursor:pointer;color:var(--text);font-family:inherit;text-align:left;`;
-        btn.style.borderLeft = `3px solid ${d.color}`;
 
         let subtitle = '';
         if (item.type === 'muscu') {
@@ -509,7 +509,7 @@ function renderFloatingResults(term) {
             subtitle = 'Cardio';
         }
 
-        btn.innerHTML = `<span style="font-size:16px;">${d.emoji}</span><div><div style="font-size:12px;font-weight:600;">${d.name}</div><div style="font-size:10px;color:var(--text-dim);">${subtitle}</div></div>`;
+        btn.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${d.color || 'var(--text-dim)'};"></span><div><div style="font-size:12px;font-weight:600;">${d.name}</div><div style="font-size:10px;color:var(--text-dim);">${subtitle}</div></div>`;
         btn.onmouseenter = () => btn.style.background = 'rgba(255,255,255,0.06)';
         btn.onmouseleave = () => btn.style.background = 'none';
         btn.onclick = (e) => {

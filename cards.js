@@ -61,14 +61,14 @@ function createPlacedExercise(parent, exoId) {
     el.dataset.id=exoId; el.dataset.name=data.name; el.dataset.emoji=data.emoji; el.dataset.color=data.color;
     el.dataset.trainingMode='normal'; el.dataset.cardType='muscu';
     if (data.unit) el.dataset.unit=data.unit; // ex. 'sec' pour gainage/planche
-    el.style.backgroundColor=data.color+"22"; el.style.borderLeft=`3px solid ${data.color}`;
+    el.style.backgroundColor=data.color+"22";
     el.dataset.setsData=JSON.stringify(Array.from({length:data.defaultSets},()=>({reps:data.defaultReps,weight:data.defaultWeight,tech:data.techniques[0]})));
     updateExoDisplay(el); attachMuscuHandlers(el); el.draggable=true;
     parent.appendChild(el);
 }
 const MODE_BADGES={
     force:     {label:'FORCE', bg:'rgba(255,159,10,0.25)',color:'#ff9f0a'},
-    pyramide:  {label:'PYRA',  bg:'rgba(10,132,255,0.2)', color:'var(--accent)'},
+    pyramide:  {label:'PYRA',  bg:'rgba(142,166,240,0.2)', color:'var(--accent)'},
     progressif:{label:'PROG',  bg:'rgba(50,215,75,0.2)',  color:'var(--green)'},
     degressif: {label:'DEG',   bg:'rgba(255,69,58,0.2)',  color:'var(--red)'},
 };
@@ -84,14 +84,14 @@ function updateExoDisplay(el) {
         else if (sr) summary=`${sets.length}×${sets[0].reps}${u}`;
         else summary=`${sets.length} série${sets.length>1?'s':''}`;
     }
-    el.innerHTML=`<span>${el.dataset.emoji} ${el.dataset.name}${badge}</span><span class="card-summary">${summary}</span><span class="delete-btn">×</span>`;
+    el.innerHTML=`<span><span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}${badge}</span><span class="card-summary">${summary}</span><span class="delete-btn">×</span>`;
 }
 
 function createPlacedRun(parent, runId) {
     const data=runLibrary.find(r=>r.id===runId); if(!data) return;
     const el=document.createElement('div'); el.className='placed-exo placed-run';
     el.dataset.runId=runId; el.dataset.cardType='run'; el.dataset.name=data.name; el.dataset.emoji=data.emoji; el.dataset.color=data.color;
-    el.style.backgroundColor=data.color+"22"; el.style.borderLeft=`3px solid ${data.color}`;
+    el.style.backgroundColor=data.color+"22";
     if (data.type==='course')
         el.dataset.runData=JSON.stringify({type:'course',duration:data.defaultDuration,distance:data.defaultDistance,paceMin:data.defaultPaceMin,paceSec:data.defaultPaceSec,rpe:data.defaultRPE,zone:data.zones[0],notes:''});
     else
@@ -104,14 +104,14 @@ function updateRunDisplay(el) {
     if (d.type==='course') { info=`${fmtDuration(d.duration)} · ${fmtPace(d.paceMin,d.paceSec)}`; if(d.distance) info+=` · ${d.distance}km`; }
     else { const es=d.distMode==='distance'?`${d.effortDist}m`:fmtTime(d.effortSec); info=`${d.blocs}×${es} @ ${fmtPace(d.effortPaceMin,d.effortPaceSec)}`; }
     const nh=d.notes?` <span style="font-size:8px;background:rgba(255,255,255,0.1);padding:1px 4px;border-radius:4px;">📝</span>`:'';
-    el.innerHTML=`<span>${el.dataset.emoji} ${el.dataset.name}${nh}</span><span class="card-summary">${info}</span><span class="delete-btn">×</span>`;
+    el.innerHTML=`<span><span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}${nh}</span><span class="card-summary">${info}</span><span class="delete-btn">×</span>`;
 }
 
 function createPlacedHyrox(parent, hyroxId) {
     const data=hyroxLibrary.find(h=>h.id===hyroxId); if(!data) return;
     const el=document.createElement('div'); el.className='placed-exo placed-hyrox';
     el.dataset.hyroxId=hyroxId; el.dataset.cardType='hyrox'; el.dataset.name=data.name; el.dataset.emoji=data.emoji; el.dataset.color=data.color;
-    el.style.backgroundColor=data.color+"22"; el.style.borderLeft=`3px solid ${data.color}`;
+    el.style.backgroundColor=data.color+"22";
     el.dataset.hyroxData=JSON.stringify({distance:data.defaultDistance,weight:data.defaultWeight||0,targetMin:data.defaultTargetMin,targetSec:data.defaultTargetSec||0,resistance:data.defaultResistance||0,reps:data.defaultReps||0,paceMin:data.defaultPaceMin||5,paceSec:data.defaultPaceSec||0,notes:''});
     updateHyroxDisplay(el); attachHyroxHandlers(el); el.draggable=true;
     parent.appendChild(el);
@@ -122,14 +122,14 @@ function updateHyroxDisplay(el) {
     else if (hd?.type==='reps') { info=d.reps?`${d.reps} reps`:`${d.distance}m`; if(d.weight) info+=` · ${d.weight}kg`; }
     else { info=`${d.distance}m`; if(d.weight) info+=` · ${d.weight}kg`; }
     if (d.targetMin) info+=` (cible ${d.targetMin}:${String(d.targetSec||0).padStart(2,'0')})`;
-    el.innerHTML=`<span>${el.dataset.emoji} ${el.dataset.name}</span><span class="card-summary">${info}</span><span class="delete-btn">×</span>`;
+    el.innerHTML=`<span><span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}</span><span class="card-summary">${info}</span><span class="delete-btn">×</span>`;
 }
 
 function createPlacedCardio(parent, cardioId) {
     const data=cardioLibrary.find(c=>c.id===cardioId); if(!data) return;
     const el=document.createElement('div'); el.className='placed-exo placed-cardio';
     el.dataset.cardioId=cardioId; el.dataset.cardType='cardio'; el.dataset.name=data.name; el.dataset.emoji=data.emoji; el.dataset.color=data.color;
-    el.style.backgroundColor=data.color+"22"; el.style.borderLeft=`3px solid ${data.color}`;
+    el.style.backgroundColor=data.color+"22";
     el.dataset.cardioData=JSON.stringify({duration:data.defaultDuration||0,distance:data.defaultDistance||0,reps:data.defaultReps||0,weight:data.defaultWeight||0,resistance:data.defaultResistance||0,notes:''});
     updateCardioDisplay(el); attachCardioHandlers(el); el.draggable=true;
     parent.appendChild(el);
@@ -140,5 +140,5 @@ function updateCardioDisplay(el) {
     if (d.distance) info+=(info?' · ':'')+`${d.distance}m`;
     if (d.reps) info+=(info?' · ':'')+`${d.reps} reps`;
     if (d.weight&&cd?.type!=='machine') info+=` · ${d.weight}kg`;
-    el.innerHTML=`<span>${el.dataset.emoji} ${el.dataset.name}</span><span class="card-summary">${info||'—'}</span><span class="delete-btn">×</span>`;
+    el.innerHTML=`<span><span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}</span><span class="card-summary">${info||'—'}</span><span class="delete-btn">×</span>`;
 }
