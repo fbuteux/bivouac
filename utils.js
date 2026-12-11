@@ -33,6 +33,12 @@ let boxClipboard = null; // { cardType:'box', name, rounds, restSec, items:[…]
 
 // ======================== UTILS ========================
 function normalizeString(str) { return str.normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+// Recherche bibliothèque : nom, catégories ET techniques (ex. « unilatéral »).
+function libMatches(item, norm) {
+    if (!norm) return true;
+    const f = s => normalizeString(String(s).toLowerCase()).includes(norm);
+    return f(item.name) || (item.categories || []).some(f) || (item.techniques || []).some(f);
+}
 function saveMaxesToStorage() { localStorage.setItem('benchmaster_maxes', JSON.stringify(maxTargets)); }
 function saveProgramNotes(notes) { programNotes = notes; localStorage.setItem('benchmaster_notes', notes); }
 function fmtPace(min, sec) { return `${min}:${String(sec).padStart(2,'0')}/km`; }

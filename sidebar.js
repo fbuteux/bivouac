@@ -23,7 +23,7 @@ function renderSidebarByMethod(method, searchTerm="") {
     if (method==='cardio') { renderCardioSidebar(norm); return; }
     if (method==='pdc') { renderPdcSidebar(norm); return; }
     let exos = exerciseLibrary;
-    if (norm) exos = exos.filter(ex=>normalizeString(ex.name.toLowerCase()).includes(norm)||ex.categories.some(c=>normalizeString(c.toLowerCase()).includes(norm)));
+    if (norm) exos = exos.filter(ex=>libMatches(ex, norm));
     const def = trainingMethods[method]; if (!def) return;
     for (let [g,cats] of Object.entries(def)) {
         const list = exos.filter(ex=>ex.categories.some(c=>cats.includes(c)));
@@ -57,7 +57,7 @@ function renderRunSidebar(norm="") {
         {name:'RENFO',items:exerciseLibrary.filter(ex=>ex.categories.includes('Renfo Run')),isRun:false},
     ];
     groups.forEach(g=>{
-        let items=norm?g.items.filter(i=>normalizeString(i.name.toLowerCase()).includes(norm)):g.items;
+        let items=norm?g.items.filter(i=>libMatches(i, norm)):g.items;
         if (!items.length) return;
         buildAccordion(cont,g.name,items,norm,item=>{
             if (!g.isRun) return buildMuscuTile(item);
@@ -81,7 +81,7 @@ function renderHyroxSidebar(norm="") {
         {name:'RENFO',items:exerciseLibrary.filter(ex=>ex.categories.includes('Renfo Run'))},
     ];
     groups.forEach(g=>{
-        let items=norm?g.items.filter(i=>normalizeString(i.name.toLowerCase()).includes(norm)):g.items;
+        let items=norm?g.items.filter(i=>libMatches(i, norm)):g.items;
         if (!items.length) return;
         const isR=g.name==='RENFO';
         buildAccordion(cont,g.name,items,norm,item=>{
@@ -101,7 +101,7 @@ function renderCardioSidebar(norm="") {
     const def=trainingMethods['cardio'];
     for (let [g,cats] of Object.entries(def)) {
         let items=cardioLibrary.filter(c=>c.categories.some(cat=>cats.includes(cat)));
-        if (norm) items=items.filter(i=>normalizeString(i.name.toLowerCase()).includes(norm));
+        if (norm) items=items.filter(i=>libMatches(i, norm));
         if (!items.length) continue;
         buildAccordion(cont,g,items,norm,item=>{
             const t=document.createElement('div'); t.className='ex-tile';
@@ -119,7 +119,7 @@ function renderPdcSidebar(norm="") {
     const def=trainingMethods['pdc'];
     for (let [g,cats] of Object.entries(def)) {
         let exos=exerciseLibrary.filter(ex=>ex.categories.some(c=>cats.includes(c)));
-        if (norm) exos=exos.filter(ex=>normalizeString(ex.name.toLowerCase()).includes(norm));
+        if (norm) exos=exos.filter(ex=>libMatches(ex, norm));
         if (!exos.length) continue;
         buildAccordion(cont,g,exos,norm,buildMuscuTile);
     }

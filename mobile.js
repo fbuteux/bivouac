@@ -894,28 +894,28 @@ function _toggleMobGrp(id, btn) {
 function _getMobGroupsForMethod(methodId, norm) {
     if (methodId === 'run') {
         return [
-            { label:'Sortie', items: runLibrary.filter(r => r.type==='course' && (!norm || normalizeString(r.name.toLowerCase()).includes(norm))).map(d=>({type:'run',data:d})) },
-            { label:'Fractionné', items: runLibrary.filter(r => r.type==='fractionne' && (!norm || normalizeString(r.name.toLowerCase()).includes(norm))).map(d=>({type:'run',data:d})) },
-            { label:'Renfo Run', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || normalizeString(ex.name.toLowerCase()).includes(norm))).map(d=>({type:'muscu',data:d})) },
+            { label:'Sortie', items: runLibrary.filter(r => r.type==='course' && (!norm || libMatches(r, norm))).map(d=>({type:'run',data:d})) },
+            { label:'Fractionné', items: runLibrary.filter(r => r.type==='fractionne' && (!norm || libMatches(r, norm))).map(d=>({type:'run',data:d})) },
+            { label:'Renfo Run', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || libMatches(ex, norm))).map(d=>({type:'muscu',data:d})) },
         ];
     }
     if (methodId === 'hyrox') {
         return [
-            { label:'Stations', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Station') && (!norm || normalizeString(h.name.toLowerCase()).includes(norm))).map(d=>({type:'hyrox',data:d})) },
-            { label:'Course', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Course') && (!norm || normalizeString(h.name.toLowerCase()).includes(norm))).map(d=>({type:'hyrox',data:d})) },
-            { label:'Renfo', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || normalizeString(ex.name.toLowerCase()).includes(norm))).map(d=>({type:'muscu',data:d})) },
+            { label:'Stations', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Station') && (!norm || libMatches(h, norm))).map(d=>({type:'hyrox',data:d})) },
+            { label:'Course', items: hyroxLibrary.filter(h => h.categories.includes('Hyrox Course') && (!norm || libMatches(h, norm))).map(d=>({type:'hyrox',data:d})) },
+            { label:'Renfo', items: exerciseLibrary.filter(ex => ex.categories.includes('Renfo Run') && (!norm || libMatches(ex, norm))).map(d=>({type:'muscu',data:d})) },
         ];
     }
     if (methodId === 'cardio') {
         const def = trainingMethods['cardio'] || {};
         return Object.entries(def).map(function(entry) {
-            return { label: entry[0], items: cardioLibrary.filter(c => c.categories.some(cat => entry[1].includes(cat)) && (!norm || normalizeString(c.name.toLowerCase()).includes(norm))).map(d=>({type:'cardio',data:d})) };
+            return { label: entry[0], items: cardioLibrary.filter(c => c.categories.some(cat => entry[1].includes(cat)) && (!norm || libMatches(c, norm))).map(d=>({type:'cardio',data:d})) };
         });
     }
     const key = methodId === 'pdc' ? 'pdc' : methodId;
     const def = trainingMethods[key] || {};
     return Object.entries(def).map(function(entry) {
-        return { label: entry[0], items: exerciseLibrary.filter(ex => ex.categories.some(c => entry[1].includes(c)) && (!norm || normalizeString(ex.name.toLowerCase()).includes(norm) || ex.categories.some(c => normalizeString(c.toLowerCase()).includes(norm)))).map(d=>({type:'muscu',data:d})) };
+        return { label: entry[0], items: exerciseLibrary.filter(ex => ex.categories.some(c => entry[1].includes(c)) && (!norm || libMatches(ex, norm))).map(d=>({type:'muscu',data:d})) };
     });
 }
 
@@ -953,12 +953,12 @@ function _renderMobSearchResults(term) {
     const norm = normalizeString(term.toLowerCase().trim());
     let allItems = [];
     exerciseLibrary.forEach(ex => {
-        if (normalizeString(ex.name.toLowerCase()).includes(norm) || ex.categories.some(c => normalizeString(c.toLowerCase()).includes(norm)))
+        if (libMatches(ex, norm))
             allItems.push({ type:'muscu', data:ex });
     });
-    runLibrary.forEach(r => { if (normalizeString(r.name.toLowerCase()).includes(norm)) allItems.push({ type:'run', data:r }); });
-    hyroxLibrary.forEach(h => { if (normalizeString(h.name.toLowerCase()).includes(norm)) allItems.push({ type:'hyrox', data:h }); });
-    cardioLibrary.forEach(c => { if (normalizeString(c.name.toLowerCase()).includes(norm)) allItems.push({ type:'cardio', data:c }); });
+    runLibrary.forEach(r => { if (libMatches(r, norm)) allItems.push({ type:'run', data:r }); });
+    hyroxLibrary.forEach(h => { if (libMatches(h, norm)) allItems.push({ type:'hyrox', data:h }); });
+    cardioLibrary.forEach(c => { if (libMatches(c, norm)) allItems.push({ type:'cardio', data:c }); });
 
     if (!allItems.length) {
         body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-dim);font-size:13px;">Aucun résultat pour « ' + term + ' »</div>';

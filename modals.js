@@ -399,7 +399,7 @@ function renderMaxList(st){
     const norm=normalizeString(st.toLowerCase().trim()); const wm=Object.keys(maxTargets);
     if(!norm&&wm.length>0){const h=document.createElement('div');h.className='max-section-header';h.textContent='Objectifs définis';list.appendChild(h);wm.forEach(id=>{const exo=exerciseLibrary.find(e=>e.id===id);if(!exo)return;list.appendChild(buildMaxRow(exo,materiels.find(m=>m.id===exo.materielId),maxTargets[id]));});}
     if(norm){
-        const r=exerciseLibrary.filter(ex=>materiels.find(m=>m.id===ex.materielId)?.step>0&&(normalizeString(ex.name.toLowerCase()).includes(norm)||ex.categories.some(c=>normalizeString(c.toLowerCase()).includes(norm))));
+        const r=exerciseLibrary.filter(ex=>materiels.find(m=>m.id===ex.materielId)?.step>0&&(libMatches(ex, norm)));
         const rM=r.filter(ex=>maxTargets[ex.id]),rU=r.filter(ex=>!maxTargets[ex.id]);
         if(rM.length){const h=document.createElement('div');h.className='max-section-header';h.textContent='Déjà définis';list.appendChild(h);rM.forEach(ex=>list.appendChild(buildMaxRow(ex,materiels.find(m=>m.id===ex.materielId),maxTargets[ex.id])));}
         if(rU.length){const h=document.createElement('div');h.className='max-section-header';h.textContent='Ajouter';list.appendChild(h);rU.forEach(ex=>list.appendChild(buildMaxSearchRow(ex,materiels.find(m=>m.id===ex.materielId))));}
@@ -463,22 +463,22 @@ function renderFloatingResults(term) {
     // All exercises across all libraries
     let allItems = [];
     exerciseLibrary.forEach(ex => {
-        if (!norm || normalizeString(ex.name.toLowerCase()).includes(norm) || ex.categories.some(c => normalizeString(c.toLowerCase()).includes(norm))) {
+        if (!norm || libMatches(ex, norm)) {
             if (!placedIds.has('muscu:' + ex.id)) allItems.push({ type: 'muscu', data: ex });
         }
     });
     runLibrary.forEach(r => {
-        if (!norm || normalizeString(r.name.toLowerCase()).includes(norm)) {
+        if (!norm || libMatches(r, norm)) {
             if (!placedIds.has('run:' + r.id)) allItems.push({ type: 'run', data: r });
         }
     });
     hyroxLibrary.forEach(h => {
-        if (!norm || normalizeString(h.name.toLowerCase()).includes(norm)) {
+        if (!norm || libMatches(h, norm)) {
             if (!placedIds.has('hyrox:' + h.id)) allItems.push({ type: 'hyrox', data: h });
         }
     });
     cardioLibrary.forEach(c => {
-        if (!norm || normalizeString(c.name.toLowerCase()).includes(norm)) {
+        if (!norm || libMatches(c, norm)) {
             if (!placedIds.has('cardio:' + c.id)) allItems.push({ type: 'cardio', data: c });
         }
     });
