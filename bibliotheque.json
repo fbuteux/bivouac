@@ -885,7 +885,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Prise neutre"
+                "Prise neutre",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -923,7 +924,8 @@
             "defaultWeight": 24,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -963,7 +965,8 @@
                 "Normal",
                 "Série dégressive",
                 "Pause",
-                "Marteau"
+                "Marteau",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -982,7 +985,8 @@
             "defaultWeight": 10,
             "techniques": [
                 "Normal",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1002,7 +1006,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Prise neutre"
+                "Prise neutre",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1021,7 +1026,8 @@
             "defaultWeight": 45,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1062,7 +1068,8 @@
                 "Normal",
                 "Pause",
                 "Penché",
-                "Appui banc incliné"
+                "Appui banc incliné",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1081,7 +1088,8 @@
             "defaultWeight": 8,
             "techniques": [
                 "Normal",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1101,7 +1109,8 @@
             "defaultWeight": 100,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1120,7 +1129,8 @@
             "defaultWeight": 40,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1140,7 +1150,8 @@
             "defaultWeight": 35,
             "techniques": [
                 "Normal",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1161,7 +1172,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Contraction max"
+                "Contraction max",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1741,7 +1753,8 @@
             "techniques": [
                 "Normal",
                 "Pause",
-                "Contraction max"
+                "Contraction max",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1846,7 +1859,8 @@
                 "Normal",
                 "Pause",
                 "Incliné",
-                "Décliné"
+                "Décliné",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1924,7 +1938,8 @@
             "techniques": [
                 "Normal",
                 "Corde",
-                "Pause"
+                "Pause",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -1943,7 +1958,8 @@
             "techniques": [
                 "Normal",
                 "Poulie",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -2004,7 +2020,8 @@
             "techniques": [
                 "Normal",
                 "Prise neutre",
-                "Derrière la tête"
+                "Derrière la tête",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -2066,7 +2083,8 @@
             "techniques": [
                 "Normal",
                 "Marteau",
-                "Série dégressive"
+                "Série dégressive",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -2230,7 +2248,8 @@
             "techniques": [
                 "Assis",
                 "Debout",
-                "Arnold"
+                "Arnold",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -2270,7 +2289,8 @@
             "techniques": [
                 "Normal",
                 "Corde",
-                "Barre droite"
+                "Barre droite",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -2309,7 +2329,8 @@
             "techniques": [
                 "Normal",
                 "Pronation",
-                "Supination"
+                "Supination",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         },
@@ -2328,7 +2349,8 @@
             "techniques": [
                 "Curl poignet",
                 "Reverse curl",
-                "Marteau"
+                "Marteau",
+                "Unilatéral"
             ],
             "video": "youtube.com"
         }
