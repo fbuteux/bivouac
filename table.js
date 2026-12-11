@@ -59,20 +59,20 @@ function getWeekStartLabel(idx) {
 function updateWeekDisplay(weekCell, weekNumber, isDeload) {
     weekCell.innerHTML = '';
     const lbl = document.createElement('span');
-    lbl.style.cssText = 'font-weight:800;font-size:13px;display:block;';
-    lbl.textContent = 'Sem ' + weekNumber;
+    lbl.className = 'week-num';
+    lbl.textContent = weekNumber;
     weekCell.appendChild(lbl);
     const dl = getWeekStartLabel(weekNumber-1);
     if (dl) {
         const s = document.createElement('span');
-        s.style.cssText = 'font-size:9px;color:var(--text-dim);font-weight:500;display:block;';
+        s.className = 'week-date';
         s.textContent = dl;
         weekCell.appendChild(s);
     }
     if (isDeload) {
         const b = document.createElement('span');
         b.textContent = 'Deload';
-        b.style.cssText = 'font-size:9px;font-weight:600;background:rgba(10,132,255,0.18);border-radius:10px;padding:2px 5px;color:var(--accent);display:inline-block;margin-top:2px;';
+        b.className = 'week-tag';
         weekCell.appendChild(b);
     }
 }
@@ -119,7 +119,7 @@ function showWeekContextMenu(e, row) {
     removeContextMenu();
     const menu = document.createElement('div');
     menu.id = 'week-ctx-menu';
-    menu.style.cssText = `position:fixed;z-index:9999;background:#2c2c2e;border:1px solid #48484a;border-radius:12px;padding:6px 0;min-width:170px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
+    menu.style.cssText = `position:fixed;z-index:9999;background:#22251F;border:1px solid #5C5F55;border-radius:12px;padding:6px 0;min-width:170px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
     const idx = Array.from(tbody.rows).indexOf(row);
     const hasClip = !!weekClipboard;
     const items = [
@@ -130,7 +130,7 @@ function showWeekContextMenu(e, row) {
         { label:'🗑  Supprimer cette ligne', fn: ()=>{ removeSpecificRow(idx); }, danger: true },
     ];
     items.forEach(item => {
-        if (item.sep) { const s=document.createElement('div');s.style.cssText='height:1px;background:#48484a;margin:4px 0;';menu.appendChild(s);return; }
+        if (item.sep) { const s=document.createElement('div');s.style.cssText='height:1px;background:#5C5F55;margin:4px 0;';menu.appendChild(s);return; }
         const btn = document.createElement('button');
         btn.style.cssText = `width:100%;background:none;border:none;color:${item.danger?'var(--red)':item.disabled?'#555':item.label.includes('Coller')&&hasClip?'var(--green)':'var(--text)'};text-align:left;padding:9px 16px;cursor:${item.disabled?'default':'pointer'};font-size:13px;font-family:inherit;transition:background .1s;`;
         btn.textContent = item.label;
@@ -145,11 +145,12 @@ function showWeekContextMenu(e, row) {
     let left = rect.right + 6;
     let top = e.clientY - 10;
     document.body.appendChild(menu);
-    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    const z = uiZoom(); // calculs en px écran, puis ramenés à l'échelle du body
+    const mw = menu.offsetWidth * z, mh = menu.offsetHeight * z;
     if (left + mw > window.innerWidth - 10) left = e.clientX - mw - 6;
     if (top + mh > window.innerHeight - 10) top = window.innerHeight - mh - 10;
-    menu.style.left = left + 'px';
-    menu.style.top  = top  + 'px';
+    menu.style.left = (left / z) + 'px';
+    menu.style.top  = (top / z)  + 'px';
     setTimeout(() => document.addEventListener('click', removeContextMenu, {once:true}), 10);
 }
 function removeContextMenu() {
@@ -202,28 +203,28 @@ function restoreItemsInCell(cell, items) {
             if (exoData.unit) el.dataset.unit=exoData.unit;
             if (item.pyramideConfig) el.dataset.pyramideConfig=item.pyramideConfig;
             if (item.progressionConfig) el.dataset.progressionConfig=item.progressionConfig;
-            el.style.backgroundColor=exoData.color+"22"; el.style.borderLeft=`3px solid ${exoData.color}`;
+            el.style.backgroundColor=exoData.color+"22";
             el.dataset.setsData=item.setsData||'[]';
             updateExoDisplay(el); attachMuscuHandlers(el); el.draggable=true; cell.appendChild(el);
         } else if (item.cardType==='run') {
             const runData=runLibrary.find(r=>r.id===item.runId); if(!runData)return;
             const el=document.createElement('div'); el.className='placed-exo placed-run';
             el.dataset.runId=item.runId; el.dataset.cardType='run'; el.dataset.name=runData.name; el.dataset.emoji=runData.emoji; el.dataset.color=runData.color;
-            el.style.backgroundColor=runData.color+"22"; el.style.borderLeft=`3px solid ${runData.color}`;
+            el.style.backgroundColor=runData.color+"22";
             el.dataset.runData=item.runData;
             updateRunDisplay(el); attachRunHandlers(el); el.draggable=true; cell.appendChild(el);
         } else if (item.cardType==='hyrox') {
             const hData=hyroxLibrary.find(h=>h.id===item.hyroxId); if(!hData)return;
             const el=document.createElement('div'); el.className='placed-exo placed-hyrox';
             el.dataset.hyroxId=item.hyroxId; el.dataset.cardType='hyrox'; el.dataset.name=hData.name; el.dataset.emoji=hData.emoji; el.dataset.color=hData.color;
-            el.style.backgroundColor=hData.color+"22"; el.style.borderLeft=`3px solid ${hData.color}`;
+            el.style.backgroundColor=hData.color+"22";
             el.dataset.hyroxData=item.hyroxData;
             updateHyroxDisplay(el); attachHyroxHandlers(el); el.draggable=true; cell.appendChild(el);
         } else if (item.cardType==='cardio') {
             const cData=cardioLibrary.find(c=>c.id===item.cardioId); if(!cData)return;
             const el=document.createElement('div'); el.className='placed-exo placed-cardio';
             el.dataset.cardioId=item.cardioId; el.dataset.cardType='cardio'; el.dataset.name=cData.name; el.dataset.emoji=cData.emoji; el.dataset.color=cData.color;
-            el.style.backgroundColor=cData.color+"22"; el.style.borderLeft=`3px solid ${cData.color}`;
+            el.style.backgroundColor=cData.color+"22";
             el.dataset.cardioData=item.cardioData;
             updateCardioDisplay(el); attachCardioHandlers(el); el.draggable=true; cell.appendChild(el);
         }
@@ -237,7 +238,7 @@ function showDayContextMenu(e, cell) {
     const hasClip = !!dayClipboard;
     const menu = document.createElement('div');
     menu.id = 'week-ctx-menu'; // même id → removeContextMenu / Escape le ferment
-    menu.style.cssText = `position:fixed;z-index:9999;background:#2c2c2e;border:1px solid #48484a;border-radius:12px;padding:6px 0;min-width:180px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
+    menu.style.cssText = `position:fixed;z-index:9999;background:#22251F;border:1px solid #5C5F55;border-radius:12px;padding:6px 0;min-width:180px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
     const items = [
         { label:'🔁  Créer un circuit', fn: ()=>{ createBox(cell, {}); syncClientProgram(); } },
         { label:'📋  Copier la journée', fn: ()=>copyDay(cell), disabled: count === 0 },
@@ -253,7 +254,7 @@ function showDayContextMenu(e, cell) {
 // Rendu commun d'un menu contextuel (boutons + positionnement).
 function _renderCtxMenu(e, menu, items) {
     items.forEach(item => {
-        if (item.sep) { const s=document.createElement('div');s.style.cssText='height:1px;background:#48484a;margin:4px 0;';menu.appendChild(s);return; }
+        if (item.sep) { const s=document.createElement('div');s.style.cssText='height:1px;background:#5C5F55;margin:4px 0;';menu.appendChild(s);return; }
         const btn = document.createElement('button');
         const col = item.disabled ? '#555' : item.danger ? 'var(--red)' : item.paste ? 'var(--green)' : 'var(--text)';
         btn.style.cssText = `width:100%;background:none;border:none;color:${col};text-align:left;padding:9px 16px;cursor:${item.disabled?'default':'pointer'};font-size:13px;font-family:inherit;transition:background .1s;`;
@@ -266,12 +267,13 @@ function _renderCtxMenu(e, menu, items) {
         menu.appendChild(btn);
     });
     document.body.appendChild(menu);
-    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    const z = uiZoom(); // calculs en px écran, puis ramenés à l'échelle du body
+    const mw = menu.offsetWidth * z, mh = menu.offsetHeight * z;
     let left = e.clientX + 4, top = e.clientY - 6;
     if (left + mw > window.innerWidth - 10) left = e.clientX - mw - 4;
     if (top + mh > window.innerHeight - 10) top = window.innerHeight - mh - 10;
-    menu.style.left = left + 'px';
-    menu.style.top  = top  + 'px';
+    menu.style.left = (left / z) + 'px';
+    menu.style.top  = (top / z)  + 'px';
     setTimeout(() => document.addEventListener('click', removeContextMenu, {once:true}), 10);
 }
 
@@ -281,7 +283,7 @@ function showExoContextMenu(e, el) {
     const cell = el.parentElement; // conteneur direct : cellule OU intérieur d'un circuit
     const menu = document.createElement('div');
     menu.id = 'week-ctx-menu';
-    menu.style.cssText = `position:fixed;z-index:9999;background:#2c2c2e;border:1px solid #48484a;border-radius:12px;padding:6px 0;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
+    menu.style.cssText = `position:fixed;z-index:9999;background:#22251F;border:1px solid #5C5F55;border-radius:12px;padding:6px 0;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
     const hasClip = !!exoClipboard;
     const items = [
         { label:'📋  Copier l\'exercice', fn: ()=>copyExo(el) },
@@ -299,7 +301,7 @@ function showBoxContextMenu(e, box) {
     const cell = box.parentElement;
     const menu = document.createElement('div');
     menu.id = 'week-ctx-menu';
-    menu.style.cssText = `position:fixed;z-index:9999;background:#2c2c2e;border:1px solid #48484a;border-radius:12px;padding:6px 0;min-width:200px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
+    menu.style.cssText = `position:fixed;z-index:9999;background:#22251F;border:1px solid #5C5F55;border-radius:12px;padding:6px 0;min-width:200px;box-shadow:0 8px 30px rgba(0,0,0,0.5);font-size:13px;`;
     const hasClip = !!boxClipboard;
     const items = [
         { label:'📋  Copier le circuit', fn: ()=>copyBox(box) },

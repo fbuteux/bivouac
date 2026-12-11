@@ -44,8 +44,8 @@ function buildAccordion(cont, groupName, items, norm, tileFn) {
 function buildMuscuTile(exo) {
     const mat=materiels.find(m=>m.id===exo.materielId);
     const t=document.createElement('div'); t.className='ex-tile';
-    t.innerHTML=`${exo.emoji} ${exo.name}<br><small style="opacity:0.6;font-weight:400">${mat.name}</small>`;
-    t.style.borderLeftColor=exo.color; t.draggable=true;
+    t.innerHTML=`<span class="exo-dot" style="background:${exo.color||'var(--text-dim)'}"></span><span class="ex-tile-name">${exo.name}</span>`; t.title=mat.name;
+    t.draggable=true;
     t.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',exo.id));
     return t;
 }
@@ -65,8 +65,8 @@ function renderRunSidebar(norm="") {
             const hint=item.type==='fractionne'
                 ?(item.defaultDistMode==='distance'?`${item.defaultBlocs}×${item.defaultEffortDist}m`:`${item.defaultBlocs}×${fmtTime(item.defaultEffortSec)}`)
                 :`${item.defaultDuration}min · ${fmtPace(item.defaultPaceMin,item.defaultPaceSec)}`;
-            t.innerHTML=`${item.emoji} ${item.name}<br><small style="opacity:0.6;font-weight:400">${hint}</small>`;
-            t.style.borderLeftColor=item.color; t.draggable=true;
+            t.innerHTML=`<span class="exo-dot" style="background:${item.color||'var(--text-dim)'}"></span><span class="ex-tile-name">${item.name}</span>`; t.title=hint;
+            t.draggable=true;
             t.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain','run:'+item.id));
             return t;
         });
@@ -88,8 +88,8 @@ function renderHyroxSidebar(norm="") {
             if (isR) return buildMuscuTile(item);
             const t=document.createElement('div'); t.className='ex-tile';
             const hint=item.type==='sled'||item.type==='carry'?`${item.defaultDistance}m · ${item.defaultWeight}kg`:item.type==='reps'&&item.defaultReps?`${item.defaultReps} reps`:`${item.defaultDistance}m`;
-            t.innerHTML=`${item.emoji} ${item.name}<br><small style="opacity:0.6;font-weight:400">${hint}</small>`;
-            t.style.borderLeftColor=item.color; t.draggable=true;
+            t.innerHTML=`<span class="exo-dot" style="background:${item.color||'var(--text-dim)'}"></span><span class="ex-tile-name">${item.name}</span>`; t.title=hint;
+            t.draggable=true;
             t.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain','hyrox:'+item.id));
             return t;
         });
@@ -106,8 +106,8 @@ function renderCardioSidebar(norm="") {
         buildAccordion(cont,g,items,norm,item=>{
             const t=document.createElement('div'); t.className='ex-tile';
             const hint=item.type==='carry'?`${item.defaultDistance}m · ${item.defaultWeight}kg`:item.defaultDuration?`${item.defaultDuration}min`:item.defaultReps?`${item.defaultReps} reps`:'';
-            t.innerHTML=`${item.emoji} ${item.name}<br><small style="opacity:0.6;font-weight:400">${hint}</small>`;
-            t.style.borderLeftColor=item.color; t.draggable=true;
+            t.innerHTML=`<span class="exo-dot" style="background:${item.color||'var(--text-dim)'}"></span><span class="ex-tile-name">${item.name}</span>`; t.title=hint;
+            t.draggable=true;
             t.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain','cardio:'+item.id));
             return t;
         });

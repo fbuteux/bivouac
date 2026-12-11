@@ -97,7 +97,7 @@ function buildMobileShell() {
                 " title="Menu">⋯</button>
                 <div id="mob-menu-dropdown" style="
                     display:none;position:absolute;right:0;top:38px;
-                    background:#2c2c2e;border:1px solid #48484a;border-radius:12px;
+                    background:#22251F;border:1px solid #5C5F55;border-radius:12px;
                     padding:6px 0;min-width:200px;box-shadow:0 8px 30px rgba(0,0,0,0.6);
                     font-size:13px;z-index:9999;
                 ">
@@ -113,12 +113,6 @@ function buildMobileShell() {
                         font-size:13px;font-family:inherit;text-align:left;
                         -webkit-tap-highlight-color:transparent;
                     "><span>Vue client</span></button>
-                    <button onclick="mobMenuAction('fatigue')" style="
-                        display:flex;align-items:center;gap:10px;width:100%;background:none;
-                        border:none;color:var(--text);padding:12px 16px;cursor:pointer;
-                        font-size:13px;font-family:inherit;text-align:left;
-                        -webkit-tap-highlight-color:transparent;
-                    "><span>⚡ Fatigue musculaire</span></button>
                     <div style="height:0.5px;background:var(--divider-2);margin:4px 0;"></div>
                     <button onclick="mobMenuAction('new')" style="
                         display:flex;align-items:center;gap:10px;width:100%;background:none;
@@ -165,9 +159,9 @@ function buildMobileShell() {
         <button id="mob-fab" onclick="openMobileSearch()" style="
             position:fixed; bottom:20px; right:16px; z-index:200;
             width:52px; height:52px; border-radius:50%;
-            background:var(--accent); border:none; color:white;
+            background:var(--accent-fill); border:none; color:white;
             font-size:26px; cursor:pointer;
-            box-shadow:0 4px 20px rgba(10,132,255,0.45);
+            box-shadow:0 4px 20px rgba(142,166,240,0.45);
             display:flex; align-items:center; justify-content:center;
             -webkit-tap-highlight-color:transparent;
         ">
@@ -197,7 +191,7 @@ function renderMobileWeekBar(totalWeeks) {
     const isDl  = wc ? wc.getAttribute('data-deload') === 'true' : false;
     const label = document.getElementById('mob-week-label');
     const startLabel = getWeekStartLabel(mobileWeekIdx);
-    label.innerHTML = `Semaine ${mobileWeekIdx + 1}${isDl ? ' <span style="font-size:10px;color:var(--accent);background:rgba(10,132,255,0.15);border-radius:6px;padding:2px 6px;font-weight:600;">Deload</span>' : ''}${startLabel ? `<div style="font-size:10px;color:var(--text-dim);font-weight:500;margin-top:1px;">${startLabel}</div>` : ''}`;
+    label.innerHTML = `Semaine ${mobileWeekIdx + 1}${isDl ? ' <span style="font-size:10px;color:var(--accent);background:rgba(142,166,240,0.15);border-radius:6px;padding:2px 6px;font-weight:600;">Deload</span>' : ''}${startLabel ? `<div style="font-size:10px;color:var(--text-dim);font-weight:500;margin-top:1px;">${startLabel}</div>` : ''}`;
 
     document.getElementById('mob-week-prev').style.opacity = mobileWeekIdx === 0 ? '0.3' : '1';
     document.getElementById('mob-week-next').style.opacity = mobileWeekIdx >= totalWeeks - 1 ? '0.3' : '1';
@@ -315,13 +309,12 @@ function _buildMobileExoCard(srcEl, cell) {
     card.style.cssText = `
         display:flex; align-items:center; gap:12px;
         background:${srcEl.style.backgroundColor};
-        border-left:3px solid ${srcEl.dataset.color || '#888'};
         border-radius:12px; padding:14px 14px; margin-bottom:8px;
         cursor:pointer; -webkit-tap-highlight-color:rgba(255,255,255,0.04);
     `;
     const badgeLabel = MOB_MODE_BADGES[srcEl.dataset.trainingMode] || '';
     card.innerHTML = `
-        <div style="font-size:22px;flex-shrink:0;line-height:1;">${srcEl.dataset.emoji || '•'}</div>
+        <span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:${srcEl.dataset.color || 'var(--text-dim)'};"></span>
         <div style="flex:1;min-width:0;">
             <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--text);">
                 ${srcEl.dataset.name || ''}
@@ -580,7 +573,7 @@ function _showMobileDayMenu(cell) {
     overlay.id = 'mob-day-menu';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;animation:none;';
     const sheet = document.createElement('div');
-    sheet.style.cssText = 'width:100%;background:#1c1c1e;border-radius:18px 18px 0 0;padding:6px 0 calc(env(safe-area-inset-bottom,12px) + 6px);box-shadow:0 -8px 30px rgba(0,0,0,0.5);';
+    sheet.style.cssText = 'width:100%;background:#17191A;border-radius:18px 18px 0 0;padding:6px 0 calc(env(safe-area-inset-bottom,12px) + 6px);box-shadow:0 -8px 30px rgba(0,0,0,0.5);';
     const title = document.createElement('div');
     title.textContent = 'Journée';
     title.style.cssText = 'text-align:center;font-size:12px;color:var(--text-dim);padding:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;';
@@ -588,7 +581,7 @@ function _showMobileDayMenu(cell) {
     const mk = (label, color, fn, disabled) => {
         const b = document.createElement('button');
         b.textContent = label;
-        b.style.cssText = `display:block;width:100%;background:none;border:none;border-top:0.5px solid #2c2c2e;color:${disabled ? '#555' : color};font-size:16px;padding:17px;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;`;
+        b.style.cssText = `display:block;width:100%;background:none;border:none;border-top:0.5px solid #22251F;color:${disabled ? '#555' : color};font-size:16px;padding:17px;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;`;
         if (!disabled) b.onclick = () => { fn(); _closeMobileDayMenu(); };
         sheet.appendChild(b);
     };
@@ -657,8 +650,6 @@ function mobMenuAction(action) {
     _closeMobMenu();
     if (action === 'client') {
         openClientView();
-    } else if (action === 'fatigue') {
-        if (window.FatiguePanel) FatiguePanel.open();
     } else if (action === 'export') {
         openProgressionModal();
     } else if (action === 'import') {
@@ -837,9 +828,9 @@ function _renderMobMethodContent(methodId, searchTerm) {
             const gid = 'mob-grp-' + g.label.replace(/[^a-z0-9]/gi, '');
             html += '<div>'
                 + '<button onclick="_toggleMobGrp(\'' + gid + '\',this)" style="'
-                + 'width:100%;background:none;border:none;border-bottom:0.5px solid var(--divider-2);'
-                + 'color:var(--text-dim);font-size:11px;font-weight:600;text-transform:uppercase;'
-                + 'letter-spacing:.5px;padding:13px 14px;cursor:pointer;text-align:left;'
+                + 'width:100%;background:none;border:none;'
+                + 'color:var(--accent);font-size:11px;font-weight:700;text-transform:uppercase;'
+                + 'letter-spacing:.8px;padding:14px 14px 8px;cursor:pointer;text-align:left;'
                 + 'display:flex;justify-content:space-between;align-items:center;font-family:inherit;'
                 + '-webkit-tap-highlight-color:transparent;">'
                 + '<span>' + g.label + '</span>'
@@ -850,16 +841,14 @@ function _renderMobMethodContent(methodId, searchTerm) {
                 const sub = _getMobSubtitle(item);
                 html += '<button onclick="_mobAddItem(\'' + item.type + '\',\'' + d.id + '\',event)" style="'
                     + 'display:flex;align-items:center;gap:12px;'
-                    + 'width:100%;background:none;border:none;'
-                    + 'border-bottom:0.5px solid rgba(255,255,255,0.05);'
-                    + 'border-left:3px solid ' + d.color + ';'
-                    + 'padding:13px 14px;cursor:pointer;color:var(--text);'
+                    + 'width:calc(100% - 20px);margin:0 10px 4px;background:var(--card-2);border:none;border-radius:10px;'
+                    + 'padding:12px 14px;cursor:pointer;color:var(--text);'
                     + 'font-family:inherit;text-align:left;'
                     + '-webkit-tap-highlight-color:rgba(255,255,255,0.06);"'
-                    + ' onpointerdown="this.style.background=\'rgba(255,255,255,0.06)\'"'
-                    + ' onpointerup="this.style.background=\'none\'"'
-                    + ' onpointerleave="this.style.background=\'none\'">'
-                    + '<span style="font-size:20px;flex-shrink:0;">' + d.emoji + '</span>'
+                    + ' onpointerdown="this.style.background=\'var(--card-3)\'"'
+                    + ' onpointerup="this.style.background=\'var(--card-2)\'"'
+                    + ' onpointerleave="this.style.background=\'var(--card-2)\'">'
+                    + '<span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:' + (d.color || 'var(--text-dim)') + ';"></span>'
                     + '<div style="flex:1;min-width:0;">'
                     + '<div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + d.name + '</div>'
                     + '<div style="font-size:10px;color:var(--text-dim);">' + sub + '</div>'
@@ -964,19 +953,18 @@ function _renderMobSearchResults(term) {
         body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-dim);font-size:13px;">Aucun résultat pour « ' + term + ' »</div>';
         return;
     }
-    let html = '<div style="overflow-y:auto;flex:1;">';
+    let html = '<div style="overflow-y:auto;flex:1;padding-top:8px;">';
     allItems.forEach(item => {
         const d = item.data;
         const sub = _getMobSubtitle(item);
         html += '<button onclick="_mobAddItem(\'' + item.type + '\',\'' + d.id + '\',event)" style="'
-            + 'display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;'
-            + 'border-bottom:0.5px solid rgba(255,255,255,0.05);border-left:3px solid ' + d.color + ';'
-            + 'padding:13px 14px;cursor:pointer;color:var(--text);font-family:inherit;text-align:left;'
+            + 'display:flex;align-items:center;gap:12px;width:calc(100% - 20px);margin:0 10px 4px;background:var(--card-2);border:none;border-radius:10px;'
+            + 'padding:12px 14px;cursor:pointer;color:var(--text);font-family:inherit;text-align:left;'
             + '-webkit-tap-highlight-color:rgba(255,255,255,0.06);"'
-            + ' onpointerdown="this.style.background=\'rgba(255,255,255,0.06)\'"'
-            + ' onpointerup="this.style.background=\'none\'"'
-            + ' onpointerleave="this.style.background=\'none\'">'
-            + '<span style="font-size:20px;flex-shrink:0;">' + d.emoji + '</span>'
+            + ' onpointerdown="this.style.background=\'var(--card-3)\'"'
+            + ' onpointerup="this.style.background=\'var(--card-2)\'"'
+            + ' onpointerleave="this.style.background=\'var(--card-2)\'">'
+            + '<span style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:' + (d.color || 'var(--text-dim)') + ';"></span>'
             + '<div style="flex:1;min-width:0;">'
             + '<div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + d.name + '</div>'
             + '<div style="font-size:10px;color:var(--text-dim);">' + sub + '</div>'
@@ -1000,7 +988,7 @@ function buildMobileSearchSheet() {
     const sheet = document.createElement('div');
     sheet.id = 'mobile-search-sheet';
     sheet.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:501;'
-        + 'background:#1c1c1e;border-radius:20px 20px 0 0;'
+        + 'background:#17191A;border-radius:20px 20px 0 0;'
         + 'border-top:1px solid var(--divider);'
         + 'box-shadow:0 -8px 40px rgba(0,0,0,0.6);'
         + 'transform:translateY(100%);pointer-events:none;'
@@ -1011,7 +999,7 @@ function buildMobileSearchSheet() {
 
     sheet.innerHTML = '<div id="mob-sheet-handle-area" style="flex-shrink:0;padding:10px 14px 0;cursor:grab;">'
         + '<div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:0.5px solid var(--divider-2);">'
-        + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+        + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A3A597" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
         + '<input id="mob-search-input" type="search" placeholder="Rechercher un exercice…"'
         + ' style="flex:1;background:none;border:none;color:white;font-size:15px;font-family:inherit;outline:none;"'
         + ' autocomplete="off" autocorrect="off" spellcheck="false">'

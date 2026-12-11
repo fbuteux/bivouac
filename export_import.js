@@ -27,8 +27,7 @@ function openProgressionModal() {
 }
 
 // ======================== EXPORT COMPLET DU PROGRAMME ========================
-// Source unique utilisée par la synchro live (vue client), la vue client et le
-// volet Fatigue. Respecte l'ordre des items de 1er niveau et les circuits (box).
+// Source unique utilisée par la synchro live (vue client) et la vue client. Respecte l'ordre des items de 1er niveau et les circuits (box).
 function _exportItemFromEl(el) {
     const item = { cardType: el.dataset.cardType };
     if (el.dataset.cardType === 'muscu') {

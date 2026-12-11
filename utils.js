@@ -1,3 +1,16 @@
+// ======================== ÉCHELLE ORDINATEUR ========================
+// Sur ordinateur, textes et boutons grandissent avec la fenêtre (référence 1440 px).
+// Sur téléphone (≤ 768 px) : aucune mise à l'échelle.
+const UI_BASE_WIDTH = 1440, UI_ZOOM_MIN = 0.85, UI_ZOOM_MAX = 1.6;
+function uiZoom() { return parseFloat(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1; }
+function applyUiZoom() {
+    const w = window.innerWidth;
+    const z = w <= 768 ? 1 : Math.min(UI_ZOOM_MAX, Math.max(UI_ZOOM_MIN, w / UI_BASE_WIDTH));
+    document.documentElement.style.setProperty('--ui-zoom', z.toFixed(3));
+}
+applyUiZoom();
+window.addEventListener('resize', applyUiZoom);
+
 // ======================== DONNÉES GLOBALES ========================
 const DAYS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 let exerciseLibrary = [];

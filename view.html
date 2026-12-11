@@ -3,26 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Bench Master - Focus</title>
-    <link rel="apple-touch-icon" href="01.png">
+    <title>2MAN1PUMP Carnet</title>
+    <link rel="apple-touch-icon" href="icon-carnet.png"><link rel="icon" type="image/png" href="icon-carnet.png">
     <!-- PWA / Standalone mode — masque la barre Safari sur iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Focus">
+    <meta name="apple-mobile-web-app-title" content="2MAN1PUMP">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#0B0C0A">
     <!-- Manifest inline pour PWA Android -->
-    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Focus%22,%22short_name%22:%22Focus%22,%22display%22:%22standalone%22,%22background_color%22:%22%23000000%22,%22theme_color%22:%22%23000000%22,%22start_url%22:%22.%2Fview.html%22}">
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%222MAN1PUMP Carnet%22,%22short_name%22:%222MAN1PUMP%22,%22display%22:%22standalone%22,%22background_color%22:%22%230B0C0A%22,%22theme_color%22:%22%230B0C0A%22,%22start_url%22:%22.%2Fview.html%22}">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #000000; --card: #1c1c1e; --card-soft: #2c2c2e;
-            --yellow: #ffd60a; --blue: #0a84ff; --accent: #30d158;
-            --text-dim: #8e8e93; --text-soft: #aeaeb2; --divider: #3a3a3c;
+            --bg: #0B0C0A; --card: #17191A; --card-soft: #22251F;
+            --yellow: #ffd60a; --blue: #8EA6F0; --accent: #8EA6F0;
+            --text-dim: #A3A597; --text-soft: #C2C3B8; --divider: #2E322C;
         }
         * { box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-            background: var(--bg); color: white; margin: 0;
+            font-family: Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+            background: var(--bg); color: #F3F1EA; margin: 0;
             height: 100vh; overflow: hidden; overscroll-behavior: none;
         }
         /* Le document ne défile PAS : tout le scroll est ici → la barre d'adresse
@@ -38,9 +39,10 @@
             transition: transform .2s;
         }
         .header-date:active { transform: scale(.97); }
-        .today-label { color: var(--accent); text-transform: uppercase; font-size: 13px; font-weight: 700; letter-spacing: 1.2px; }
+        .current-date { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing: -0.5px; }
+        .today-label { color: var(--accent); text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: 1.6px; }
         .current-date {
-            font-size: 30px; font-weight: 800; margin-top: 4px;
+            font-size: 34px; font-weight: 700; margin-top: 6px;
             text-transform: capitalize; display: inline-flex; align-items: center; gap: 8px;
         }
         .current-date::after {
@@ -80,8 +82,8 @@
         .flip-container.swipe-in-right  { transform: translateX(-110%); opacity: 0; }
 
         .session-card {
-            background: var(--card); width: 100%; border-radius: 28px;
-            padding: 22px 20px; box-shadow: 0 24px 48px rgba(0,0,0,.5);
+            background: var(--card); width: 100%; border-radius: 24px;
+            padding: 18px; box-shadow: 0 24px 48px rgba(0,0,0,.5);
             border: 1px solid rgba(255,255,255,.06);
             backface-visibility: hidden; -webkit-backface-visibility: hidden;
         }
@@ -90,46 +92,42 @@
 
         .goal-info {
             display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--divider);
+            margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--divider);
         }
         .goal-text { font-size: 13px; color: var(--text-dim); font-weight: 500; line-height: 1.35; }
         .goal-text strong { color: white; font-weight: 700; }
         .goal-val {
-            font-size: 22px; font-weight: 800;
-            background: linear-gradient(135deg,#0a84ff,#bf5af2,#5e5ce6,#0a84ff);
-            background-size: 300% 300%;
-            -webkit-background-clip: text; background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: gG 4s ease infinite;
-            filter: drop-shadow(0 0 8px rgba(191,90,242,.3));
+            font-family: "Space Grotesk", Inter, sans-serif;
+            font-size: 26px; font-weight: 700; color: var(--accent);
             white-space: nowrap;
         }
         @keyframes gG { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
 
-        .workout-list { display: flex; flex-direction: column; gap: 12px; }
+        .workout-list { display: flex; flex-direction: column; gap: 14px; }
         /* Circuit : cadre dégradé animé, exercices dans un panneau solide. */
-        .circuit-card { border-radius: 18px; padding: 2px; background: linear-gradient(135deg,#0a84ff,#bf5af2,#5e5ce6,#0a84ff); background-size: 300% 300%; animation: gG 4s ease infinite; }
+        .circuit-card { border-radius: 18px; padding: 2px; background: linear-gradient(135deg,#1E3A8A,#8EA6F0,#3D5CC2,#1E3A8A); background-size: 300% 300%; animation: gG 4s ease infinite; }
         .circuit-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 13px 9px; gap: 8px; }
         .circuit-name { font-weight: 800; font-size: 14px; color: #fff; }
         .circuit-meta { font-size: 12px; font-weight: 700; color: #fff; opacity: .9; white-space: nowrap; }
         .circuit-body { background: var(--card); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-        .ex-block { border-radius: 16px; padding: 13px 14px 11px; border: 1px solid rgba(255,255,255,.05); }
-        .ex-header { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
-        .ex-icon { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
-        .ex-title    { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
-        .ex-subtitle { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+        .ex-block { border-radius: 16px; padding: 14px; background: #1E211C !important; }
+        .ex-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .ex-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .ex-title    { font-size: 16px; font-weight: 600; }
+        .ex-subtitle { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
         /* Lien vidéo « ? » : discret, aligné en haut à droite (niveau du nom). */
-        .vid-link { margin-left: auto; align-self: flex-start; flex-shrink: 0; width: 19px; height: 19px; border-radius: 50%; border: 1px solid var(--divider); color: var(--text-dim); font-size: 11px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: color .15s, border-color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
-        .vid-link:hover, .vid-link:active { color: #fff; border-color: var(--blue); background: rgba(10,132,255,.18); }
+        .vid-link { margin-left: auto; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; background: #22251F; color: var(--text-dim); font-size: 13px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: color .15s, border-color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+        .vid-link:hover, .vid-link:active { color: #fff; border-color: var(--blue); background: rgba(142,166,240,.18); }
 
         .set-list { display: flex; flex-direction: column; gap: 4px; }
-        .set-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 4px 5px 6px; }
+        .set-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
         .set-row + .set-row { border-top: 1px solid rgba(255,255,255,.04); }
         .set-info { display: flex; flex-direction: column; min-width: 0; }
-        .set-name  { font-size: 13px; font-weight: 600; color: white; }
+        .set-name  { font-family: "Space Grotesk", Inter, sans-serif; font-size: 16px; font-weight: 600; color: #F3F1EA; }
         .set-meta  { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
         .set-weight {
-            font-size: 15px; font-weight: 700; padding: 4px 11px; border-radius: 8px;
+            font-family: "Space Grotesk", Inter, sans-serif;
+            font-size: 17px; font-weight: 600; padding: 6px 12px; border-radius: 10px;
             min-width: 64px; text-align: center; font-variant-numeric: tabular-nums;
             background: rgba(255,255,255,.07);
         }
@@ -146,7 +144,7 @@
         .next-session { margin-top: 22px; font-size: 13px; color: var(--accent); font-weight: 600; line-height: 1.5; }
 
         .deload-chip { display: inline-block; background: rgba(255,214,10,.15); color: var(--yellow); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; letter-spacing: .4px; text-transform: uppercase; margin-left: 6px; vertical-align: middle; }
-        .cycle-chip  { display: inline-block; background: rgba(10,132,255,.15); color: var(--blue); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; margin-left: 6px; vertical-align: middle; }
+        .cycle-chip  { display: inline-block; background: rgba(110,195,240,.12); color: #6EC3F0; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
 
         .calendar-view { width: 100%; }
         .month-selector { display: flex; gap: 8px; overflow-x: auto; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 4px 2px 14px; margin-bottom: 6px; scroll-snap-type: x mandatory; }
@@ -170,7 +168,7 @@
         .day-cell.rest .day-num    { color: var(--text-dim); font-weight: 500; }
         .day-cell.today            { background: rgba(255,255,255,.08); }
         .day-cell.today .day-num   { color: var(--accent); font-weight: 800; }
-        .day-cell.selected:not(.today) { background: rgba(10,132,255,.15); }
+        .day-cell.selected:not(.today) { background: rgba(142,166,240,.15); }
         .day-cell.selected:not(.today) .day-num { color: var(--blue); font-weight: 800; }
         .day-cell.out-of-range     { opacity: .25; pointer-events: none; }
         .day-cell.past .day-num    { color: var(--text-soft); opacity: .6; }
@@ -179,7 +177,9 @@
         .day-dot  { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
         .day-cell.rest .day-dots { visibility: hidden; }
         
-        .flip-hint { margin-top: 14px; font-size: 11px; color: var(--text-dim); letter-spacing: .4px; text-transform: uppercase; opacity: .7; }
+        .flip-hint { margin-top: 20px; font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+        .flip-hint svg { flex-shrink: 0; }
+        .exo-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; position: relative; top: -1px; }
         .flip-hint .arrow { display: inline-block; animation: pa 2s ease-in-out infinite; }
         @keyframes pa { 0%,100%{opacity:.4;transform:translateX(0)} 50%{opacity:1;transform:translateX(3px)} }
 
@@ -192,7 +192,7 @@
         .exo-chips   { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
         .exo-chip    { font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px; background: var(--card-soft); color: var(--text-soft); border: 1px solid rgba(255,255,255,.06); cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .exo-chip:active { transform: scale(.95); }
-        .exo-chip.active { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
+        .exo-chip.active { background: #fff; color: #0B0C0A; border-color: #fff; font-weight: 700; }
         .stat-tiles  { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
         .stat-tile   { background: var(--card-soft); border-radius: 14px; padding: 11px 6px 10px; text-align: center; }
         .stat-tile .lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: var(--text-dim); }
@@ -227,7 +227,7 @@
     </div>
 </div>
 
-<div class="flip-hint" id="flipHint">Tap pour retourner <span class="arrow">→</span></div>
+<div class="flip-hint" id="flipHint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8EA6F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 L9 19 L9 13 L15 13 L15 7 L21 7"/></svg>Touche pour voir ta progression</div>
 </div>
 
 <script>
@@ -261,6 +261,16 @@ function itemColor(item) {
     if (item.color) return item.color;
     const fallbacks = { run: '#30d158', hyrox: '#ff453a', cardio: '#ff9f0a', muscu: '#0a84ff' };
     return fallbacks[item.cardType] || '#0a84ff';
+}
+// Icône dessinée (trait couleur du groupe) à la place des emojis.
+const ICONS = {
+    muscu:  '<line x1="3" y1="12" x2="21" y2="12"/><line x1="6" y1="8" x2="6" y2="16"/><line x1="18" y1="8" x2="18" y2="16"/>',
+    run:    '<polyline points="5 7 10 12 5 17"/><polyline points="13 7 18 12 13 17"/>',
+    hyrox:  '<polyline points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"/>',
+    cardio: '<polyline points="2 12 6 12 9 5 15 19 18 12 22 12"/>'
+};
+function itemIcon(item) {
+    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[item.cardType] || ICONS.muscu}</svg>`;
 }
 function itemEmoji(item) {
     if (item.emoji) return item.emoji;
@@ -447,7 +457,7 @@ function videoLinkHTML(b) {
 function blockHTML(block) {
     if (!block) return '';
     const col = itemColor(block);
-    const em = itemEmoji(block);
+    const em = itemIcon(block);
     const bg = col + '10';
     const iconBg = col + '22';
     
@@ -514,7 +524,7 @@ function muscuHTML(b, col, em, bg, iconBg) {
                 <span class="set-name">${desc}</span>
                 ${t0 && t0 !== 'Normal' ? `<span class="set-meta">${t0}</span>` : ''}
             </div>
-            <div class="set-weight" style="color:${col}">${right}</div>
+            <div class="set-weight" style="color:${col};background:${col}22">${right}</div>
         </div>`;
     } else {
         rows = sets.map(s => {
@@ -539,7 +549,7 @@ function muscuHTML(b, col, em, bg, iconBg) {
                     <span class="set-name">${technique}</span>
                     ${meta ? `<span class="set-meta">${meta}</span>` : ''}
                 </div>
-                <div class="set-weight" style="color:${col}">${right}</div>
+                <div class="set-weight" style="color:${col};background:${col}22">${right}</div>
             </div>`;
         }).join('');
     }
@@ -548,7 +558,7 @@ function muscuHTML(b, col, em, bg, iconBg) {
     const setCount = sets.length;
     return `<div class="ex-block" style="background:${bg}">
         <div class="ex-header">
-            <div class="ex-icon" style="background:${iconBg}">${em}</div>
+            <div class="ex-icon" style="background:${iconBg};color:${col}">${em}</div>
             <div>
                 <div class="ex-title">${b.name || 'Exercice'}</div>
                 <div class="ex-subtitle">${modeBadge}${setCount} série${setCount > 1 ? 's' : ''}${commonRest ? ` · ${commonRest}` : ''}</div>
@@ -581,7 +591,7 @@ function runHTML(b, col, em, bg, iconBg) {
     const notes = d.notes ? `<div style="margin-top:8px;font-size:11px;color:var(--text-dim);font-style:italic">${d.notes}</div>` : '';
     return `<div class="ex-block" style="background:${bg}">
         <div class="ex-header">
-            <div class="ex-icon" style="background:${iconBg}">${em}</div>
+            <div class="ex-icon" style="background:${iconBg};color:${col}">${em}</div>
             <div><div class="ex-title">${b.name}</div><div class="ex-subtitle">${d.zone || 'Course'}</div></div>
             ${videoLinkHTML(b)}
         </div>${body}${notes}
@@ -597,7 +607,7 @@ function hyroxHTML(b, col, em, bg, iconBg) {
     if (d.targetMin != null) parts.push(`⏱ ${d.targetMin}:${String(d.targetSec || 0).padStart(2, '0')}`);
     return `<div class="ex-block" style="background:${bg}">
         <div class="ex-header">
-            <div class="ex-icon" style="background:${iconBg}">${em}</div>
+            <div class="ex-icon" style="background:${iconBg};color:${col}">${em}</div>
             <div><div class="ex-title">${b.name}</div><div class="ex-subtitle">${parts.join(' · ') || '—'}</div></div>
             ${videoLinkHTML(b)}
         </div>
@@ -615,7 +625,7 @@ function cardioHTML(b, col, em, bg, iconBg) {
     if (d.resistance) parts.push(`Rés. ${d.resistance}`);
     return `<div class="ex-block" style="background:${bg}">
         <div class="ex-header">
-            <div class="ex-icon" style="background:${iconBg}">${em}</div>
+            <div class="ex-icon" style="background:${iconBg};color:${col}">${em}</div>
             <div><div class="ex-title">${b.name}</div><div class="ex-subtitle">${parts.join(' · ') || '—'}</div></div>
             ${videoLinkHTML(b)}
         </div>
@@ -711,7 +721,7 @@ function dayExercises(prog, date) {
             const topWeight = Math.max(0, ...sets.map(s => s.weight || 0));
             const maxT = prog.maxTargets?.[it.id] || 0;
             return {
-                id: it.id, name: it.name || 'Exercice', emoji: itemEmoji(it),
+                id: it.id, name: it.name || 'Exercice', color: itemColor(it),
                 nSets: sets.length, topPct, topWeight, maxT,
                 cfg: prog.progressionConfig?.[it.id] || { type: 'none' },
                 isForce: maxT > 0 && topPct > 0
@@ -756,7 +766,7 @@ function renderVerso() {
     statsSelBlock = cur;
 
     const chips = exos.map(e =>
-        `<button class="exo-chip no-flip ${e.id === statsExoId ? 'active' : ''}" data-exo="${e.id}">${e.emoji || ''} ${e.name}</button>`
+        `<button class="exo-chip no-flip ${e.id === statsExoId ? 'active' : ''}" data-exo="${e.id}"><span class="exo-dot" style="background:${e.color}"></span>${e.name}</button>`
     ).join('');
 
     // Tuiles : pour la FORCE → objectif du bloc (1RM visé) · charge top · séries.
@@ -764,13 +774,13 @@ function renderVerso() {
     let tiles;
     if (exo.isForce) {
         tiles = `<div class="stat-tiles">
-            <div class="stat-tile"><div class="lbl">Objectif bloc</div><div class="val" style="color:#0a84ff">${blockMax(exo, cur)}<span class="u"> kg</span></div><div class="pct">1RM visé</div></div>
+            <div class="stat-tile"><div class="lbl">Objectif bloc</div><div class="val" style="color:#6EC3F0">${blockMax(exo, cur)}<span class="u"> kg</span></div><div class="pct">1RM visé</div></div>
             <div class="stat-tile"><div class="lbl">Charge top</div><div class="val" style="color:#bf5af2">${exoWeightAtBlock(exo, cur)}<span class="u"> kg</span></div><div class="pct">${exo.topPct}%</div></div>
             <div class="stat-tile"><div class="lbl">Séries</div><div class="val">${exo.nSets}</div></div>
         </div>`;
     } else {
         tiles = `<div class="stat-tiles">
-            <div class="stat-tile"><div class="lbl">Charge</div><div class="val" style="color:#0a84ff">${exoWeightAtBlock(exo, cur)}<span class="u"> kg</span></div></div>
+            <div class="stat-tile"><div class="lbl">Charge</div><div class="val" style="color:#6EC3F0">${exoWeightAtBlock(exo, cur)}<span class="u"> kg</span></div></div>
             <div class="stat-tile"><div class="lbl">+1 bloc</div><div class="val" style="color:#bf5af2">${exoWeightAtBlock(exo, cur + 1)}<span class="u"> kg</span></div></div>
             <div class="stat-tile"><div class="lbl">Séries</div><div class="val">${exo.nSets}</div></div>
         </div>`;
@@ -778,14 +788,14 @@ function renderVerso() {
 
     back.innerHTML = `
         <div class="stats-title">Progression</div>
-        <div class="stats-sub">${exo.emoji || ''} <strong style="color:var(--text-soft)">${exo.name}</strong>
+        <div class="stats-sub"><span class="exo-dot" style="background:${exo.color}"></span><strong style="color:var(--text-soft)">${exo.name}</strong>
             <span class="stat-readout" id="stat-readout"></span>
         </div>
         <div class="exo-chips">${chips}</div>
         ${tiles}
         ${buildProgChart(exo, cur)}
         <div class="chart-legend">
-            <span class="k"><span class="dash" style="background:#0a84ff"></span>Réalisé</span>
+            <span class="k"><span class="dash" style="background:#6EC3F0"></span>Réalisé</span>
             <span class="k"><span class="dash" style="background:#bf5af2"></span>Projection</span>
         </div>`;
 
@@ -814,7 +824,7 @@ function updateReadout(exo, i, cur) {
     const d = blockDate(i, cur);
     const dateStr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
     const w = exoWeightAtBlock(exo, i);
-    el.innerHTML = `Bloc ${i + 1} · ${dateStr} — <strong style="color:${i > cur ? '#bf5af2' : '#0a84ff'}">${w} kg</strong>`;
+    el.innerHTML = `Bloc ${i + 1} · ${dateStr} — <strong style="color:${i > cur ? '#bf5af2' : '#6EC3F0'}">${w} kg</strong>`;
 }
 
 // Graphe SVG de la CHARGE par bloc : ligne bleue (passé → actuel) + violette
@@ -840,7 +850,7 @@ function buildProgChart(exo, cur) {
 
     const grid = [dmax, dmin].map(v =>
         `<line x1="${padL}" y1="${ys(v).toFixed(1)}" x2="${W - padR}" y2="${ys(v).toFixed(1)}" stroke="rgba(255,255,255,.06)"/>`
-        + `<text x="${padL - 5}" y="${(ys(v) + 3).toFixed(1)}" fill="#8e8e93" font-size="9" text-anchor="end">${v}</text>`
+        + `<text x="${padL - 5}" y="${(ys(v) + 3).toFixed(1)}" fill="#A3A597" font-size="9" text-anchor="end">${v}</text>`
     ).join('');
 
     const divX = xs(cur).toFixed(1);
@@ -849,19 +859,19 @@ function buildProgChart(exo, cur) {
     let dots = '', hits = '';
     blocks.forEach(b => {
         const isCur = b.i === cur;
-        const c = b.i <= cur ? '#0a84ff' : '#bf5af2';
+        const c = b.i <= cur ? '#6EC3F0' : '#bf5af2';
         dots += `<circle class="chart-dot${isCur ? ' sel' : ''}" data-block="${b.i}" cx="${xs(b.i).toFixed(1)}" cy="${ys(b.w).toFixed(1)}" r="${isCur ? 4.5 : 3}" fill="${c}"/>`;
         hits += `<circle class="chart-hit no-flip" data-block="${b.i}" cx="${xs(b.i).toFixed(1)}" cy="${ys(b.w).toFixed(1)}" r="15" fill="transparent" style="cursor:pointer"/>`;
     });
 
     const xl =
-        (start < cur ? `<text x="${xs(start).toFixed(1)}" y="${H - 7}" fill="#8e8e93" font-size="9" text-anchor="start">B${start + 1}</text>` : '')
-        + `<text x="${xs(cur).toFixed(1)}" y="${H - 7}" fill="#0a84ff" font-size="9" font-weight="700" text-anchor="middle">Actuel</text>`
+        (start < cur ? `<text x="${xs(start).toFixed(1)}" y="${H - 7}" fill="#A3A597" font-size="9" text-anchor="start">B${start + 1}</text>` : '')
+        + `<text x="${xs(cur).toFixed(1)}" y="${H - 7}" fill="#6EC3F0" font-size="9" font-weight="700" text-anchor="middle">Actuel</text>`
         + `<text x="${xs(end).toFixed(1)}" y="${H - 7}" fill="#bf5af2" font-size="9" text-anchor="end">B${end + 1}</text>`;
 
     return `<svg class="prog-chart no-flip" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
         ${grid}${divider}
-        ${bluePts ? `<polyline points="${bluePts}" fill="none" stroke="#0a84ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+        ${bluePts ? `<polyline points="${bluePts}" fill="none" stroke="#6EC3F0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
         ${purpPts ? `<polyline points="${purpPts}" fill="none" stroke="#bf5af2" stroke-width="2.5" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
         ${dots}${hits}${xl}
     </svg>`;
@@ -989,8 +999,8 @@ const flipHint = document.getElementById('flipHint');
 function updateFlipHint() {
     if (!flipHint) return;
     flipHint.innerHTML = fc.classList.contains('flipped')
-        ? 'Tap pour revenir au programme <span class="arrow">→</span>'
-        : 'Tap pour ta progression <span class="arrow">→</span>';
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8EA6F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 L9 19 L9 13 L15 13 L15 7 L21 7"/></svg>Touche pour revenir au programme'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8EA6F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 L9 19 L9 13 L15 13 L15 7 L21 7"/></svg>Touche pour voir ta progression';
 }
 fc.addEventListener('click', (e) => {
     if (stage.classList.contains('cal-mode')) return;
