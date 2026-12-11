@@ -5,7 +5,7 @@ function openEditModal(el) {
     currentEditingEl = el;
     const exoData=exerciseLibrary.find(ex=>ex.id===el.dataset.id);
     const mat=materiels.find(m=>m.id===exoData.materielId);
-    document.getElementById('modal-title').innerText=`${el.dataset.emoji} ${el.dataset.name}`;
+    document.getElementById('modal-title').innerHTML=`<span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}`;
     document.getElementById('modal-materiel-desc').innerText=`Matériel : ${mat.name}${mat.step>0?' (Pas de '+mat.step+'kg)':''}`;
     const mode=el.dataset.trainingMode||'normal';
     document.getElementById('training-mode-select').value=mode;
@@ -209,7 +209,7 @@ function saveExercise() {
     } else { delete currentEditingEl.dataset.pyramideConfig; }
     // Progression par bloc (par exercice-id, synchronisée en live).
     // On stocke AUSSI « Aucune » ({type:'none'}) pour que le choix soit mémorisé :
-    // sinon la réouverture retomberait sur le défaut intelligent (Objectif / +kg).
+    // sinon la réouverture retomberait sur le défaut (+kg/bloc).
     progressionConfig[currentEditingEl.dataset.id] = getModalProgConfig();
     saveProgressionToStorage();
 
@@ -219,8 +219,8 @@ function saveExercise() {
 }
 
 // ── PROGRESSION PAR BLOC ─────────────────────────────────────────────────────
-//  3 choix : Aucune / +kg par bloc (linéaire) / Objectif (asymptotique).
-//  Défaut intelligent : si un 1RM existe → Objectif vers ce 1RM ; sinon +pas/bloc.
+//  2 choix : Aucune / +kg par bloc (linéaire). Défaut : +pas du matériel par bloc.
+//  Un ancien réglage « Objectif » (asymptotique) est repris en +kg/bloc à la réouverture.
 let editingProgType = 'none';
 let _progDefaults = { step: 2.5, increment: 2.5, target: 0 };
 
@@ -238,14 +238,8 @@ function initProgControl(exoData) {
     const cfg = progressionConfig[exoData.id];
     const mat = materiels.find(m => m.id === exoData.materielId);
     const step = mat?.step || 2.5;
-    editingProgType = cfg?.type ? (cfg.type === 'logarithmic' ? 'asymptotic' : cfg.type)
-                                : (maxTargets[exoData.id] ? 'asymptotic' : 'linear');
-    const base = currentModalBaseWeight();
-    _progDefaults = {
-        step,
-        increment: cfg?.increment ?? step,
-        target: cfg?.target ?? (maxTargets[exoData.id] || Math.round((base * 1.1) / step) * step || base + step)
-    };
+    editingProgType = cfg?.type === 'none' ? 'none' : 'linear';
+    _progDefaults = { step, increment: cfg?.increment ?? step };
     renderProgSeg();
     buildProgParam();
     // Recalcule l'aperçu quand on change les charges des séries (une seule fois).
@@ -268,8 +262,6 @@ function buildProgParam() {
     const d = _progDefaults;
     if (editingProgType === 'linear')
         p.innerHTML = `<span class="prog-input-label">+</span><input type="number" id="prog-inc" class="prog-input" value="${d.increment}" min="0" step="${d.step}" oninput="refreshProgPreview()"><span class="prog-input-label">kg</span>`;
-    else if (editingProgType === 'asymptotic')
-        p.innerHTML = `<span class="prog-input-label">vers</span><input type="number" id="prog-target" class="prog-input" value="${d.target}" min="0" step="${d.step}" oninput="refreshProgPreview()"><span class="prog-input-label">kg</span>`;
     else
         p.innerHTML = `<span class="prog-input-label">Charge identique chaque bloc</span>`;
     refreshProgPreview();
@@ -277,7 +269,6 @@ function buildProgParam() {
 
 function getModalProgConfig() {
     if (editingProgType === 'linear') return { type: 'linear', increment: parseFloat(document.getElementById('prog-inc')?.value) || _progDefaults.step };
-    if (editingProgType === 'asymptotic') return { type: 'asymptotic', target: parseFloat(document.getElementById('prog-target')?.value) || _progDefaults.target, speed: 0.15 };
     return { type: 'none' };
 }
 
@@ -287,8 +278,7 @@ function refreshProgPreview() {
     if (cfg.type === 'none') { el.textContent = ''; return; }
     const base = currentModalBaseWeight();
     const step = _progDefaults.step;
-    const eff = cfg.type === 'asymptotic' ? { ...cfg, current: base } : cfg;
-    const w = i => Math.round((base + computeProgression(eff, i, step)) * 4) / 4;
+    const w = i => Math.round((base + computeProgression(cfg, i, step)) * 4) / 4;
     el.textContent = `Bloc 1 → 2 → 3 :  ${w(0)} · ${w(1)} · ${w(2)} kg`;
 }
 
@@ -296,7 +286,7 @@ function refreshProgPreview() {
 function openRunModal(el) {
     currentRunEl=el;
     const data=runLibrary.find(r=>r.id===el.dataset.runId); const d=JSON.parse(el.dataset.runData);
-    document.getElementById('run-modal-title').textContent=`${el.dataset.emoji} ${el.dataset.name}`;
+    document.getElementById('run-modal-title').innerHTML=`<span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}`;
     document.getElementById('run-modal-overlay').style.display='flex';
     const body=document.getElementById('run-modal-body'); body.innerHTML='';
     if (d.type==='course') renderCourseForm(body,data,d); else renderFractForm(body,data,d);
@@ -345,7 +335,7 @@ function saveRunModal(){
 function openHyroxModal(el){
     currentHyroxEl=el;
     const data=hyroxLibrary.find(h=>h.id===el.dataset.hyroxId); const d=JSON.parse(el.dataset.hyroxData);
-    document.getElementById('hyrox-modal-title').textContent=`${el.dataset.emoji} ${el.dataset.name}`;
+    document.getElementById('hyrox-modal-title').innerHTML=`<span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}`;
     const body=document.getElementById('hyrox-modal-body'); body.innerHTML=''; const fields=[];
     if (data.type==='course_hyrox') fields.push(`<div class="run-row"><div class="run-field"><label class="run-label">Distance (m)</label><input type="number" id="hx-distance" class="run-input" value="${d.distance}" step="100" min="0"></div><div class="run-field"><label class="run-label">Allure — min</label><input type="number" id="hx-pace-min" class="run-input" value="${d.paceMin}" min="2" max="15"></div><div class="run-field"><label class="run-label">Allure — sec</label><select id="hx-pace-sec" class="run-input">${secSelect(d.paceSec)}</select></div></div>`);
     else {
@@ -371,7 +361,7 @@ function saveHyroxModal(){
 function openCardioModal(el){
     currentCardioEl=el;
     const data=cardioLibrary.find(c=>c.id===el.dataset.cardioId); const d=JSON.parse(el.dataset.cardioData);
-    document.getElementById('cardio-modal-title').textContent=`${el.dataset.emoji} ${el.dataset.name}`;
+    document.getElementById('cardio-modal-title').innerHTML=`<span class="exo-dot" style="background:${el.dataset.color||'var(--text-dim)'}"></span>${el.dataset.name}`;
     const body=document.getElementById('cardio-modal-body'); const fields=[];
     if (data.type==='machine'||data.type==='carry'){
         fields.push(`<div class="run-row">${data.defaultDuration!==undefined?`<div class="run-field"><label class="run-label">Durée (min)</label><input type="number" id="cd-duration" class="run-input" value="${d.duration}" min="0" step="1"></div>`:''} ${data.defaultDistance!==undefined?`<div class="run-field"><label class="run-label">Distance (m)</label><input type="number" id="cd-distance" class="run-input" value="${d.distance}" min="0" step="${data.type==='carry'?5:100}"></div>`:''}</div>`);
@@ -406,8 +396,8 @@ function renderMaxList(st){
         if(!r.length)list.innerHTML='<div style="padding:20px;text-align:center;color:var(--text-dim);font-size:13px;">Aucun exercice trouvé</div>';
     } else if(!wm.length) list.innerHTML='<div style="padding:20px;text-align:center;color:var(--text-dim);font-size:13px;">Recherche un exercice</div>';
 }
-function buildMaxRow(exo,mat,val){const div=document.createElement('div');div.className='prog-row';div.innerHTML=`<div><div style="font-size:13px;font-weight:600;">${exo.emoji} ${exo.name}</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${mat?.name||''}</div></div><div style="display:flex;gap:6px;align-items:center;"><input type="number" class="max-input set-row input" data-id="${exo.id}" value="${val||''}" placeholder="kg" step="${mat?.step||1}" min="0" style="background:var(--card-2);border:0.5px solid var(--divider-2);color:var(--text);font-weight:600;text-align:center;width:70px;padding:6px;border-radius:var(--radius-sm);font-family:inherit;outline:none;"><button onclick="removeMaxRow('${exo.id}')" style="background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:18px;padding:0 2px;line-height:1;flex-shrink:0;transition:color .1s;" onmouseenter="this.style.color='var(--red)'" onmouseleave="this.style.color='var(--text-faint)'">×</button></div>`;return div;}
-function buildMaxSearchRow(exo,mat){const div=document.createElement('div');div.className='prog-row';div.innerHTML=`<div><div style="font-size:13px;font-weight:600;">${exo.emoji} ${exo.name}</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${mat?.name||''}</div></div><button onclick="addMaxFromSearch('${exo.id}')" style="background:var(--card-2);border:0.5px solid var(--divider-2);color:var(--text-2);width:32px;height:32px;border-radius:var(--radius-sm);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-tap-highlight-color:transparent;font-weight:300;">+</button>`;return div;}
+function buildMaxRow(exo,mat,val){const div=document.createElement('div');div.className='prog-row';div.innerHTML=`<div><div style="font-size:13px;font-weight:600;"><span class="exo-dot" style="background:${exo.color||'var(--text-dim)'}"></span>${exo.name}</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${mat?.name||''}</div></div><div style="display:flex;gap:6px;align-items:center;"><input type="number" class="max-input set-row input" data-id="${exo.id}" value="${val||''}" placeholder="kg" step="${mat?.step||1}" min="0" style="background:var(--card-2);border:0.5px solid var(--divider-2);color:var(--text);font-weight:600;text-align:center;width:70px;padding:6px;border-radius:var(--radius-sm);font-family:inherit;outline:none;"><button onclick="removeMaxRow('${exo.id}')" style="background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:18px;padding:0 2px;line-height:1;flex-shrink:0;transition:color .1s;" onmouseenter="this.style.color='var(--red)'" onmouseleave="this.style.color='var(--text-faint)'">×</button></div>`;return div;}
+function buildMaxSearchRow(exo,mat){const div=document.createElement('div');div.className='prog-row';div.innerHTML=`<div><div style="font-size:13px;font-weight:600;"><span class="exo-dot" style="background:${exo.color||'var(--text-dim)'}"></span>${exo.name}</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${mat?.name||''}</div></div><button onclick="addMaxFromSearch('${exo.id}')" style="background:var(--card-2);border:0.5px solid var(--divider-2);color:var(--text-2);width:32px;height:32px;border-radius:var(--radius-sm);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-tap-highlight-color:transparent;font-weight:300;">+</button>`;return div;}
 function addMaxFromSearch(exoId){maxTargets[exoId]=0;saveMaxesToStorage();document.getElementById('max-search').value='';renderMaxList('');setTimeout(()=>{const i=document.querySelector(`#max-list .max-input[data-id="${exoId}"]`);if(i){i.value='';i.focus();}},50);}
 function removeMaxRow(exoId){delete maxTargets[exoId];saveMaxesToStorage();renderMaxList(document.getElementById('max-search').value);if(currentEditingEl?.dataset.id===exoId)refreshForcePanelInfo(exerciseLibrary.find(e=>e.id===exoId));}
 function filterMaxSearch(){renderMaxList(document.getElementById('max-search').value);}
