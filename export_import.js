@@ -143,9 +143,9 @@ function downloadProgramFile(json, fileName){
 // • Sinon (ordinateur…) : le .json est téléchargé et le mail s'ouvre avec destinataire + objet ;
 //   il reste à joindre le fichier.
 const EXPORT_MAIL_TO='mxvf.share@gmail.com';
-const EXPORT_MAIL_SUBJECT='WeEeEeeee FDP, oublie pas de mettre la PJ.';
+const EXPORT_MAIL_BODY='WeEeEeeee FDP, oublie pas de mettre la PJ.';
 function sendProgramByMail(json, fileName, progName){
-    const subject=EXPORT_MAIL_SUBJECT;
+    const subject=`plan de ${progName}`;
     // Le partage de fichiers n'existe qu'en HTTPS (pas sur http://IP-locale).
     // On essaie plusieurs types : certains navigateurs refusent application/json.
     let file=null;
@@ -156,16 +156,15 @@ function sendProgramByMail(json, fileName, progName){
     }
     if(file){
         try{ navigator.clipboard&&navigator.clipboard.writeText(EXPORT_MAIL_TO).catch(()=>{}); }catch(e){}
-        // Fichier seul (+ titre) : avec un texte en plus, iOS peut ne transmettre que le texte à Mail.
-        navigator.share({files:[file],title:subject})
-            .catch(err=>{ if(err&&err.name!=='AbortError') mailFallback(json,fileName,subject,progName); });
+        navigator.share({files:[file],title:subject,text:EXPORT_MAIL_BODY})
+            .catch(err=>{ if(err&&err.name!=='AbortError') mailFallback(json,fileName,subject); });
         return;
     }
-    mailFallback(json,fileName,subject,progName);
+    mailFallback(json,fileName,subject);
 }
-function mailFallback(json, fileName, subject, progName){
+function mailFallback(json, fileName, subject){
     downloadProgramFile(json,fileName);
-    const body=`Bonjour,\n\nVoici le plan d'entrainement de ${progName}.\n(Pièce jointe : ${fileName} — le fichier vient d'être téléchargé, ajoute-le à ce mail.)`;
+    const body=EXPORT_MAIL_BODY;
     setTimeout(()=>{ window.location.href=`mailto:${EXPORT_MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; },400);
 }
 
