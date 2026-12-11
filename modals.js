@@ -338,7 +338,7 @@ function saveRunModal(){
     const ex=JSON.parse(currentRunEl.dataset.runData); let nd;
     if (ex.type==='course') nd={type:'course',duration:parseInt(document.getElementById('run-duration').value)||ex.duration,distance:parseFloat(document.getElementById('run-distance').value)||0,paceMin:parseInt(document.getElementById('run-pace-min').value)||ex.paceMin,paceSec:parseInt(document.getElementById('run-pace-sec').value)||0,rpe:parseInt(document.getElementById('run-rpe').value)||ex.rpe,zone:document.getElementById('run-zone').value,notes:document.getElementById('run-notes').value};
     else { const dm=document.getElementById('run-dist-mode').value; const ev=parseInt(document.getElementById('run-effort-val').value)||0; nd={type:'fractionne',distMode:dm,blocs:parseInt(document.getElementById('run-blocs').value)||ex.blocs,effortSec:dm==='time'?ev:ex.effortSec,effortDist:dm==='distance'?ev:ex.effortDist,recupSec:parseInt(document.getElementById('run-recup-sec').value)||0,effortPaceMin:parseInt(document.getElementById('run-effort-pace-min').value)||ex.effortPaceMin,effortPaceSec:parseInt(document.getElementById('run-effort-pace-sec').value)||0,recupPaceMin:parseInt(document.getElementById('run-recup-pace-min').value)||0,recupPaceSec:parseInt(document.getElementById('run-recup-pace-sec').value)||0,warmupMin:parseInt(document.getElementById('run-warmup').value)||0,cooldownMin:parseInt(document.getElementById('run-cooldown').value)||0,zone:document.getElementById('run-zone').value,notes:document.getElementById('run-notes').value}; }
-    currentRunEl.dataset.runData=JSON.stringify(nd); updateRunDisplay(currentRunEl); closeModals();
+    currentRunEl.dataset.runData=JSON.stringify(nd); updateRunDisplay(currentRunEl); closeModals(); syncClientProgram();
 }
 
 // ======================== MODAL HYROX ========================
@@ -364,7 +364,7 @@ function saveHyroxModal(){
     const d=JSON.parse(currentHyroxEl.dataset.hyroxData);
     const get=(id,def=0)=>{const el=document.getElementById(id);return el?(parseFloat(el.value)||0):def;};
     const nd={distance:get('hx-distance',d.distance),weight:get('hx-weight',d.weight),reps:get('hx-reps',d.reps),resistance:get('hx-resistance',d.resistance),targetMin:get('hx-target-min',d.targetMin),targetSec:get('hx-target-sec',d.targetSec),paceMin:get('hx-pace-min',d.paceMin),paceSec:get('hx-pace-sec',d.paceSec),notes:document.getElementById('hx-notes')?.value||''};
-    currentHyroxEl.dataset.hyroxData=JSON.stringify(nd); updateHyroxDisplay(currentHyroxEl); closeModals();
+    currentHyroxEl.dataset.hyroxData=JSON.stringify(nd); updateHyroxDisplay(currentHyroxEl); closeModals(); syncClientProgram();
 }
 
 // ======================== MODAL CARDIO ========================
@@ -389,7 +389,7 @@ function saveCardioModal(){
     const d=JSON.parse(currentCardioEl.dataset.cardioData);
     const get=(id,def=0)=>{const el=document.getElementById(id);return el?(parseFloat(el.value)||0):def;};
     const nd={duration:get('cd-duration',d.duration),distance:get('cd-distance',d.distance),reps:get('cd-reps',d.reps),weight:get('cd-weight',d.weight),resistance:get('cd-resistance',d.resistance),notes:document.getElementById('cd-notes')?.value||''};
-    currentCardioEl.dataset.cardioData=JSON.stringify(nd); updateCardioDisplay(currentCardioEl); closeModals();
+    currentCardioEl.dataset.cardioData=JSON.stringify(nd); updateCardioDisplay(currentCardioEl); closeModals(); syncClientProgram();
 }
 
 // ======================== MODALE 1RM ========================
@@ -520,6 +520,7 @@ function renderFloatingResults(term) {
             else if (item.type === 'hyrox') createPlacedHyrox(floatingTargetCell, d.id);
             else if (item.type === 'cardio') createPlacedCardio(floatingTargetCell, d.id);
             closeFloatingSearch();
+            syncClientProgram();
         };
         list.appendChild(btn);
     });

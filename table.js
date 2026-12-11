@@ -90,6 +90,7 @@ function updateTableAndDeload() {
             const cur = wc.getAttribute('data-deload')==='true';
             wc.setAttribute('data-deload', cur?'false':'true');
             updateWeekDisplay(wc, n, !cur);
+            syncClientProgram();
         };
         wc.style.cursor = 'pointer';
         wc.title = isDl ? 'Cliquer pour retirer le Deload' : 'Cliquer pour marquer Deload';

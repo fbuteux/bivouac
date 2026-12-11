@@ -144,6 +144,26 @@ nav {
 .box-del { background:rgba(0,0,0,0.30); border:none; color:#fff; width:18px; height:18px; border-radius:5px;
     cursor:pointer; font-size:13px; line-height:1; flex-shrink:0; }
 .box-del:hover { background:var(--red); }
+
+/* ── Circuit — vue jour mobile (mobile.js) ── */
+.mob-box { border-radius:14px; padding:2px; margin-bottom:8px;
+    background:linear-gradient(135deg,#0a84ff,#bf5af2,#5e5ce6,#0a84ff); background-size:300% 300%;
+    animation:boxGrad 6s ease infinite; }
+.mob-box-head { display:flex; align-items:center; gap:6px; padding:6px 8px 8px; }
+.mob-box-grip { flex-shrink:0; color:#fff; opacity:.85; font-size:18px; line-height:1; padding:4px 6px 4px 2px; touch-action:none; -webkit-user-select:none; user-select:none; }
+.mob-box-name { flex:1; min-width:0; background:rgba(0,0,0,0.30); border:none; color:#fff; font-weight:700;
+    font-size:14px; padding:6px 8px; border-radius:8px; font-family:inherit; outline:none; }
+.mob-box-param { display:flex; align-items:center; gap:2px; font-size:13px; color:#fff; font-weight:700; white-space:nowrap; }
+.mob-box-param input { width:40px; background:rgba(0,0,0,0.30); border:none; color:#fff; font-weight:700; font-size:14px;
+    padding:6px 2px; border-radius:8px; text-align:center; font-family:inherit; outline:none; }
+.mob-box-del { background:rgba(0,0,0,0.30); border:none; color:#fff; width:30px; height:30px; border-radius:8px;
+    font-size:18px; line-height:1; flex-shrink:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.mob-box-body { background:var(--bg); border-radius:12px; padding:8px 8px 6px; }
+.mob-box-body .mob-exo-card { margin-bottom:6px !important; }
+.mob-box-empty { text-align:center; color:var(--text-dim); font-size:12px; padding:10px 0 6px; }
+.mob-box-add { display:block; width:100%; background:none; border:1px dashed var(--divider-2); color:var(--accent);
+    border-radius:10px; padding:10px; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; }
 .box-drop { background:var(--card); border-radius:8px; min-height:26px; padding:3px; }
 .box-drop.over { background:var(--accent-soft); outline:1px dashed rgba(10,132,255,0.4); }
 .box-drop:empty::before { content:'Glisse des exercices ici'; display:block; text-align:center; color:var(--text-faint); font-size:9px; padding:6px 2px; }
@@ -223,9 +243,9 @@ nav {
 .float-result-item { transition:background .1s; }
 
 /* ══════════════════════════════════════════
-   MOBILE  ≤ 760px
+   MOBILE  ≤ 768px
    ══════════════════════════════════════════ */
-@media (max-width:760px) {
+@media (max-width:768px) {
     nav {
         padding:0 14px;
         padding-top:env(safe-area-inset-top,0px);
