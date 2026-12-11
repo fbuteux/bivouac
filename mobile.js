@@ -61,7 +61,9 @@ function buildMobileShell() {
             ">‹</button>
             <div id="mob-week-label" style="
                 font-size:13px;font-weight:700;color:var(--text);text-align:center;flex:1;
-                line-height:1.3;
+                line-height:1.3;padding:4px 0;
+                -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+                -webkit-tap-highlight-color:transparent;
             "></div>
             <button id="mob-week-next" onclick="mobileWeekNav(1)" style="
                 background:none;border:none;color:var(--accent);font-size:24px;
@@ -169,6 +171,8 @@ function buildMobileShell() {
         </button>
     `;
     document.body.appendChild(shell);
+    // Appui long sur « Semaine N » → menu de la semaine
+    _attachWeekGesture(document.getElementById('mob-week-label'));
     // Swiper installé une seule fois sur le conteneur fixe
     setTimeout(_initDaySwiper, 0);
 }
@@ -590,6 +594,64 @@ function _showMobileDayMenu(cell) {
     mk('📌  Coller ici' + (hasClip ? ` (${dayClipboard.length})` : ''), 'var(--green)', () => { pasteDay(cell); renderMobileView(); }, !hasClip);
     if (boxClipboard) mk('🔁  Coller le circuit · ' + (boxClipboard.name || ''), 'var(--green)', () => { pasteBox(cell); renderMobileView(); }, false);
     mk('🗑  Vider la journée', 'var(--red)', () => { clearDay(cell); renderMobileView(); }, count === 0);
+    mk('Annuler', 'var(--text-dim)', () => {}, false);
+    overlay.appendChild(sheet);
+    overlay.addEventListener('click', e => { if (e.target === overlay) _closeMobileDayMenu(); });
+    document.body.appendChild(overlay);
+}
+
+// ── MENU SEMAINE MOBILE (appui long sur le libellé de la semaine) ────────────
+function _attachWeekGesture(el) {
+    if (!el) return;
+    let timer = null, sx = 0, sy = 0;
+    const clear = () => clearTimeout(timer);
+    el.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+        timer = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(15); _showMobileWeekMenu(); }, 400);
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+        const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clear();
+    }, { passive: true });
+    el.addEventListener('touchend', clear, { passive: true });
+    el.addEventListener('touchcancel', clear, { passive: true });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+}
+function _showMobileWeekMenu() {
+    _closeMobileDayMenu();
+    const row = tbody.rows[mobileWeekIdx];
+    if (!row) return;
+    const total = tbody.rows.length;
+    const hasItems = !!row.querySelector('.placed-exo, .circuit-box');
+    const hasClip = !!weekClipboard;
+    const overlay = document.createElement('div');
+    overlay.id = 'mob-day-menu'; // même feuille que le menu journée
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;';
+    const sheet = document.createElement('div');
+    sheet.style.cssText = 'width:100%;background:#17191A;border-radius:18px 18px 0 0;padding:6px 0 calc(env(safe-area-inset-bottom,12px) + 6px);box-shadow:0 -8px 30px rgba(0,0,0,0.5);';
+    const title = document.createElement('div');
+    title.textContent = `Semaine ${mobileWeekIdx + 1}`;
+    title.style.cssText = 'text-align:center;font-size:12px;color:var(--text-dim);padding:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;';
+    sheet.appendChild(title);
+    const mk = (label, color, fn, disabled) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.style.cssText = `display:block;width:100%;background:none;border:none;border-top:0.5px solid #22251F;color:${disabled ? '#555' : color};font-size:16px;padding:17px;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;`;
+        if (!disabled) b.onclick = () => { _closeMobileDayMenu(); fn(); };
+        sheet.appendChild(b);
+    };
+    mk('⧉  Dupliquer la semaine', 'var(--text)', () => {
+        duplicateRow(row);
+        mobileWeekIdx = tbody.rows.length - 1; // on affiche la copie
+        renderMobileView();
+    }, false);
+    mk('📋  Copier la semaine', 'var(--text)', () => copyWeek(row), !hasItems);
+    mk('📌  Coller ici', 'var(--green)', () => {
+        if (hasItems && !confirm(`Remplacer le contenu de la semaine ${mobileWeekIdx + 1} ?`)) return;
+        pasteWeek(row); renderMobileView();
+    }, !hasClip);
+    mk('🗑  Supprimer la semaine', 'var(--red)', () => mobileDeleteWeek(), total <= 1);
     mk('Annuler', 'var(--text-dim)', () => {}, false);
     overlay.appendChild(sheet);
     overlay.addEventListener('click', e => { if (e.target === overlay) _closeMobileDayMenu(); });
