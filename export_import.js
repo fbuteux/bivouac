@@ -28,6 +28,15 @@ function openProgressionModal() {
 
 // ======================== EXPORT COMPLET DU PROGRAMME ========================
 // Source unique utilisée par la synchro live (vue client) et la vue client. Respecte l'ordre des items de 1er niveau et les circuits (box).
+// Lien vidéo de l'exercice (depuis la bibliothèque), copié dans le programme exporté :
+// la vue client l'affiche (bouton « ? ») même sans bibliotheque.json à côté.
+function _libVideo(el) {
+    const t = el.dataset.cardType;
+    const lib = t === 'muscu' ? exerciseLibrary : t === 'run' ? runLibrary : t === 'hyrox' ? hyroxLibrary : t === 'cardio' ? cardioLibrary : [];
+    const id = t === 'muscu' ? el.dataset.id : t === 'run' ? el.dataset.runId : t === 'hyrox' ? el.dataset.hyroxId : el.dataset.cardioId;
+    const m = (lib || []).find(x => x.id === id);
+    return m && m.video ? m.video : undefined;
+}
 function _exportItemFromEl(el) {
     const item = { cardType: el.dataset.cardType };
     if (el.dataset.cardType === 'muscu') {
@@ -47,6 +56,7 @@ function _exportItemFromEl(el) {
         item.name = el.dataset.name; item.emoji = el.dataset.emoji; item.color = el.dataset.color; item.cardioId = el.dataset.cardioId;
         try { item.cardioData = JSON.parse(el.dataset.cardioData); } catch(e) { item.cardioData = {}; }
     } else { return null; }
+    const video = _libVideo(el); if (video) item.video = video;
     return item;
 }
 function exportProgramData() {
@@ -103,7 +113,8 @@ function confirmExport(mode='download'){
         weeks:Array.from(tbody.rows).map((row,idx)=>{
             const wc=row.cells[0];const isDl=wc.getAttribute('data-deload')==='true';
             let wsd=null;if(sd){wsd=new Date(sd);wsd.setDate(wsd.getDate()+idx*7);}
-            const exportEl=el=>{
+            const exportEl=el=>{const it=_exportElRaw(el);if(it){const v=_libVideo(el);if(v)it.video=v;}return it;};
+            const _exportElRaw=el=>{
                 if(el.dataset.cardType==='muscu'){const em=exerciseLibrary.find(e=>e.id===el.dataset.id);const mt=em?materiels.find(m=>m.id===em.materielId):null;return{cardType:'muscu',id:el.dataset.id,name:el.dataset.name,emoji:el.dataset.emoji,color:el.dataset.color,materielId:em?em.materielId:null,step:mt?mt.step:1,unit:em&&em.unit?em.unit:undefined,trainingMode:el.dataset.trainingMode||'normal',pyramideConfig:el.dataset.pyramideConfig?JSON.parse(el.dataset.pyramideConfig):null,progressionConfig:pC[el.dataset.id]||{type:'none'},sets:JSON.parse(el.dataset.setsData)};}
                 if(el.dataset.cardType==='run'){const rm=runLibrary.find(r=>r.id===el.dataset.runId);return{cardType:'run',runId:el.dataset.runId,name:el.dataset.name,emoji:el.dataset.emoji,color:el.dataset.color,type:rm?rm.type:'course',zones:rm?rm.zones:[],runData:JSON.parse(el.dataset.runData)};}
                 if(el.dataset.cardType==='hyrox'){const hm=hyroxLibrary.find(h=>h.id===el.dataset.hyroxId);return{cardType:'hyrox',hyroxId:el.dataset.hyroxId,name:el.dataset.name,emoji:el.dataset.emoji,color:el.dataset.color,type:hm?hm.type:null,hyroxData:JSON.parse(el.dataset.hyroxData)};}

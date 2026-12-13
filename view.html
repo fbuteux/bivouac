@@ -443,12 +443,13 @@ function getDayColors(prog, date) {
 // ════════════════════════════════════════════
 //  RENDU HTML
 // ════════════════════════════════════════════
-// Vidéos des exercices, lues depuis bibliotheque.json (id -> URL). Ainsi, éditer
-// bibliotheque.json met à jour les liens partout, sans ré-exporter les programmes.
+// Vidéos des exercices : d'abord bibliotheque.json (id -> URL), pour que les liens
+// à jour s'appliquent sans ré-exporter ; sinon le lien copié dans le programme
+// exporté (b.video), pour que la vue marche seule, sans bibliotheque.json.
 let videoMap = {};
 function videoLinkHTML(b) {
     const id = b.id || b.runId || b.hyroxId || b.cardioId;
-    const v = id && videoMap[id];
+    const v = (id && videoMap[id]) || b.video;
     if (!v) return '';
     const href = /^https?:\/\//.test(v) ? v : 'https://' + v;
     return `<a class="vid-link no-flip" href="${href}" target="_blank" rel="noopener" title="Voir la vidéo de l'exercice" onclick="event.stopPropagation()">?</a>`;
