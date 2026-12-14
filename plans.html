@@ -221,8 +221,8 @@ body.app #refresh{visibility:hidden}
 // ════════════════════════════════════════════════════════════════════════════
 //  CONFIG
 //  Les programmes (.json) sont lus dans le dépôt GitHub qui publie view.html.
-//  Hébergée sur <compte>.github.io/<dépôt>/, la page lit son propre dépôt ;
-//  ailleurs (ordinateur, autre site), elle lit DEFAULT_REPO.
+//  Toujours le dépôt des programmes publiés (mxv-training.github.io/plan),
+//  quel que soit le site qui héberge ce dashboard.
 //  On peut forcer un dépôt : plans.html?repo=compte/depot
 // ════════════════════════════════════════════════════════════════════════════
 const DEFAULT_REPO = 'mxv-training/plan';
@@ -232,9 +232,6 @@ const IGNORE = ['bibliotheque.json', 'manifest.json', 'package.json', 'package-l
 function detectRepo() {
     const p = new URLSearchParams(location.search).get('repo');
     if (p && /^[\w.-]+\/[\w.-]+$/.test(p)) return p;
-    const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
-    const seg = location.pathname.split('/').filter(Boolean)[0];
-    if (m && seg && !/\.html?$/i.test(seg)) return `${m[1]}/${seg}`;
     return DEFAULT_REPO;
 }
 const REPO = detectRepo();
