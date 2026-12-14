@@ -1,0 +1,12 @@
+{
+  "name": "2MAN1PUMP",
+  "short_name": "2MAN1PUMP",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0C0A",
+  "theme_color": "#0B0C0A",
+  "icons": [
+    { "src": "icon-atelier.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
