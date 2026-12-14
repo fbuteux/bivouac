@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>2MAN1PUMP Carnet</title>
-    <link rel="apple-touch-icon" href="icon-carnet.png"><link rel="icon" type="image/png" href="icon-carnet.png">
+    <link rel="apple-touch-icon" id="pwa-icon" href="icon-carnet.png"><link rel="icon" type="image/png" href="icon-carnet.png">
     <!-- PWA / Standalone mode — masque la barre Safari sur iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="2MAN1PUMP">
+    <meta name="apple-mobile-web-app-title" id="pwa-title" content="2MAN1PUMP">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0B0C0A">
-    <!-- Manifest inline pour PWA Android -->
-    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%222MAN1PUMP Carnet%22,%22short_name%22:%222MAN1PUMP%22,%22display%22:%22standalone%22,%22background_color%22:%22%230B0C0A%22,%22theme_color%22:%22%230B0C0A%22,%22start_url%22:%22.%2Fview.html%22}">
+    <!-- Manifeste généré en JS (voir INSTALLATION) : start_url = lien exact du programme -->
+    <link rel="manifest" id="pwa-manifest">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -204,6 +204,39 @@
         .chart-legend .k { display: inline-flex; align-items: center; gap: 6px; }
         .chart-legend .dash { width: 18px; height: 3px; border-radius: 2px; }
         .stats-empty { text-align: center; padding: 40px 8px; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
+        /* ── Bannière d'installation (écran d'accueil) ── */
+        #install-banner {
+            position: fixed; left: 10px; right: 10px; z-index: 5000;
+            bottom: calc(14px + env(safe-area-inset-bottom));
+            background: #1C1F2B; border: 1px solid #3A4466; border-radius: 16px;
+            padding: 14px 40px 14px 14px; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+            display: none; gap: 12px; align-items: flex-start;
+            font-size: 13px; line-height: 1.45; color: #F3F1EA;
+            animation: ib-in .35s ease-out;
+        }
+        #install-banner.show { display: flex; }
+        #install-banner.top { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+        #install-banner img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+        #install-banner b { color: #fff; }
+        #install-banner .ib-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+        #install-banner ol { margin: 0; padding-left: 18px; color: var(--text-soft); }
+        #install-banner ol li { margin: 2px 0; }
+        #install-banner .ib-ico { display: inline-block; vertical-align: -3px; color: var(--blue); }
+        #install-banner .ib-close {
+            position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0;
+            background: none; color: var(--text-dim); font-size: 20px; cursor: pointer;
+        }
+        #install-banner .ib-btn {
+            margin-top: 10px; border: 0; border-radius: 10px; padding: 10px 16px;
+            background: var(--blue); color: #0B0C0A; font-weight: 700; font-size: 14px; cursor: pointer;
+        }
+        #install-banner .ib-arrow {
+            position: absolute; left: 50%; bottom: -12px; margin-left: -10px; width: 20px; height: 20px;
+            background: #1C1F2B; border-right: 1px solid #3A4466; border-bottom: 1px solid #3A4466;
+            transform: rotate(45deg);
+        }
+        #install-banner.top .ib-arrow, #install-banner.noarrow .ib-arrow { display: none; }
+        @keyframes ib-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
     </style>
 </head>
 <body>
@@ -245,6 +278,45 @@ let programRecto = null;
 let selectedDate = startOfDay(new Date());
 let statsExoId = null; // exercice sélectionné pour le graphe de progression (verso)
 let urlFileMode = false; // programme chargé via ?file= : on n'écrase pas avec la synchro live
+let urlFile = null;      // fichier du lien ?file=
+let lastFileJSON = null; // dernier contenu reçu (pour ne re-rendre que s'il a changé)
+let lastLoadDay = (() => { const x = new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); })();
+
+// Toujours la dernière version publiée : pas de cache navigateur (+ paramètre anti-cache
+// car GitHub Pages / les CDN gardent le fichier jusqu'à 10 min).
+function fetchFileProgram(f) {
+    const url = encodeURI(f) + (f.includes('?') ? '&' : '?') + '_=' + Date.now();
+    return fetch(url, { cache: 'no-store' })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+// Rafraîchit à la réouverture (app écran d'accueil remise au premier plan, onglet revenu).
+let refreshing = false;
+function refreshFileProgram() {
+    if (!urlFileMode || !urlFile || refreshing) return;
+    refreshing = true;
+    // Nouveau jour depuis le dernier affichage → on revient sur aujourd'hui.
+    const today = startOfDay(new Date()).getTime();
+    let dayChanged = false;
+    if (today !== lastLoadDay) {
+        if (selectedDate.getTime() === lastLoadDay) { selectedDate = new Date(today); dayChanged = true; }
+        lastLoadDay = today;
+    }
+    fetchFileProgram(urlFile)
+        .then(data => {
+            const json = JSON.stringify(data);
+            if (json !== lastFileJSON) {
+                lastFileJSON = json;
+                programRecto = normalizeProgram(data);
+                render(); buildCalendar();
+                setupManifest(programRecto.programName);
+            } else if (dayChanged) { render(); buildCalendar(); }
+        })
+        .catch(() => { if (dayChanged) { render(); buildCalendar(); } })
+        .finally(() => { refreshing = false; });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshFileProgram(); });
+window.addEventListener('pageshow', e => { if (e.persisted) refreshFileProgram(); });
 
 // ════════════════════════════════════════════
 //  HELPERS
@@ -301,9 +373,9 @@ function loadPrograms() {
         urlFileMode = true;
         let f = fileParam.trim();
         if (!/\.json$/i.test(f)) f += '.json';
-        fetch(encodeURI(f))
-            .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then(data => { programRecto = normalizeProgram(data); render(); buildCalendar(); })
+        urlFile = f;
+        fetchFileProgram(f)
+            .then(data => { lastFileJSON = JSON.stringify(data); programRecto = normalizeProgram(data); render(); buildCalendar(); onFileProgramLoaded(); })
             .catch(() => {
                 document.getElementById('app').innerHTML = `<div style="text-align:center;padding:40px 0"><div style="font-size:40px;margin-bottom:12px">⚠️</div><div style="font-size:15px;font-weight:700;margin-bottom:6px">Fichier introuvable</div><div style="font-size:12px;color:var(--text-dim)">${f}</div></div>`;
             });
@@ -1203,6 +1275,94 @@ fetch('bibliotheque.json').then(r => r.json()).then(lib => {
 }).catch(() => {});
 
 loadPrograms();
+
+// ════════════════════════════════════════════
+//  INSTALLATION — raccourci écran d'accueil « comme une app »
+//  iOS : impossible d'installer par lien → bannière guidée (Partager → Sur l'écran d'accueil).
+//  Android/Chrome : vrai bouton « Installer » (beforeinstallprompt).
+//  Le manifeste est généré ici avec start_url = l'URL exacte (avec ?file=…), sinon
+//  l'icône rouvrirait view.html sans programme.
+// ════════════════════════════════════════════
+const INSTALL_ICON = /^(localhost|127\.0\.0\.1|fbuteux\.github\.io)$/.test(location.hostname)
+    ? new URL('icon-carnet.png', location.href).href
+    : 'https://fbuteux.github.io/bivouac/icon-carnet.png';
+const INSTALL_KEY = 'bm_view_install_closed';
+let deferredInstall = null;
+
+function setupManifest(name) {
+    const short = (name || '2MAN1PUMP').slice(0, 30);
+    const manifest = {
+        name: short, short_name: short, display: 'standalone',
+        start_url: location.href, scope: new URL('./', location.href).href, id: location.href,
+        background_color: '#0B0C0A', theme_color: '#0B0C0A',
+        icons: [{ src: INSTALL_ICON, sizes: '512x512', type: 'image/png', purpose: 'any' }]
+    };
+    document.getElementById('pwa-manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.getElementById('pwa-icon').href = INSTALL_ICON;
+    document.getElementById('pwa-title').content = short;
+    if (name) document.title = short;
+}
+setupManifest();
+
+function isStandalone() {
+    return window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+}
+function isIOS() {
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function installClosed() { try { return localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) { return false; } }
+
+function showInstallBanner() {
+    if (window.top !== window || isStandalone() || installClosed() || !urlFileMode) return;
+    if (document.getElementById('install-banner')) return;
+    const ios = isIOS();
+    if (!ios && !deferredInstall) return;
+    const ipad = ios && !/iPhone|iPod/.test(navigator.userAgent);
+    const name = (programRecto && programRecto.programName) || 'ton programme';
+    const shareIco = '<svg class="ib-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+    const plusIco = '<svg class="ib-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+    const el = document.createElement('div');
+    el.id = 'install-banner';
+    if (ipad) el.classList.add('top');
+    el.innerHTML = `<img src="${INSTALL_ICON}" alt=""><div>
+        <div class="ib-title">Installe « ${name.replace(/[<>&"]/g, '')} » comme une app</div>
+        ${ios ? `<ol>
+            <li>Touche ${shareIco} <b>Partager</b> ${ipad ? 'en haut' : 'en bas'}<br><span style="color:var(--text-dim);font-size:12px">(ou <b>⋯</b> puis <b>Partager</b>)</span></li>
+            <li>Choisis ${plusIco} <b>Sur l'écran d'accueil</b></li>
+            <li>Touche <b>Ajouter</b></li>
+        </ol>` : `<div style="color:var(--text-soft)">Ton programme s'ouvrira en plein écran, direct depuis l'écran d'accueil.</div>
+        <button class="ib-btn" id="ib-install">Installer l'app</button>`}
+        </div><button class="ib-close" aria-label="Fermer">×</button><div class="ib-arrow"></div>`;
+    if (!ios) el.classList.add('noarrow');
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    el.querySelector('.ib-close').onclick = () => {
+        try { localStorage.setItem(INSTALL_KEY, '1'); } catch (e) {}
+        el.remove();
+    };
+    const btn = el.querySelector('#ib-install');
+    if (btn) btn.onclick = async () => {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        try { await deferredInstall.userChoice; } catch (e) {}
+        deferredInstall = null;
+        el.remove();
+    };
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstall = e;
+    if (programRecto) showInstallBanner();
+});
+window.addEventListener('appinstalled', () => {
+    const el = document.getElementById('install-banner'); if (el) el.remove();
+});
+// Appelé une fois le programme du lien chargé.
+function onFileProgramLoaded() {
+    setupManifest(programRecto && programRecto.programName);
+    setTimeout(showInstallBanner, 800);
+}
 </script>
 </body>
 </html>
