@@ -246,30 +246,36 @@ async function _ghPush(json,fileName,token){
     const body=ov.querySelector('.modal-body');
     const api=`https://api.github.com/repos/${GH_REPO}/contents/${encodeURIComponent(fileName)}`;
     const headers={'Authorization':`Bearer ${token}`,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
-    const fail=(msg)=>{body.innerHTML=`<div style="color:var(--red);">${msg}</div>`;ov.querySelector('.modal').insertAdjacentHTML('beforeend','<div class="modal-footer"><button class="btn-save-main" data-act="close">Fermer</button></div>');ov.querySelector('[data-act="close"]').onclick=()=>{ov.style.display='none';};};
+    // En cas d'erreur : « Changer le jeton » (puis on renvoie le même fichier) ou « Fermer ».
+    const fail=(msg,tokenIssue)=>{
+        body.innerHTML=`<div style="color:var(--red);">${msg}</div>${tokenIssue?'<div style="font-size:12px;color:var(--text-dim);margin-top:8px;line-height:1.5;">Si tu as créé un nouveau jeton, touche « Changer le jeton » pour le coller.</div>':''}`;
+        ov.querySelector('.modal').insertAdjacentHTML('beforeend',`<div class="modal-footer"><button class="btn-cancel-main" data-act="close">Fermer</button><button class="${tokenIssue?'btn-save-main':'btn-cancel-main'}" data-act="retoken" ${tokenIssue?'':'style="color:var(--text);"'}>Changer le jeton</button></div>`);
+        ov.querySelector('[data-act="close"]').onclick=()=>{ov.style.display='none';};
+        ov.querySelector('[data-act="retoken"]').onclick=()=>{localStorage.removeItem(GH_TOKEN_KEY);ov.style.display='none';_askGitHubToken(()=>pushProgramToGitHub(json,fileName));};
+    };
     try{
         // Le fichier existe-t-il déjà ? (il faut son « sha » pour le remplacer)
         let sha=null;
         const g=await fetch(`${api}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers,cache:'no-store'});
         if(g.status===401){localStorage.removeItem(GH_TOKEN_KEY);ov.style.display='none';_askGitHubToken(()=>pushProgramToGitHub(json,fileName),'Jeton refusé par GitHub (expiré ou invalide). Colle un nouveau jeton.');return;}
         if(g.ok){sha=(await g.json()).sha;}
-        else if(g.status!==404){fail(g.status===403?'Accès refusé : le jeton n\'a pas le droit d\'écrire dans ce dépôt.':`Erreur GitHub (${g.status}).`);return;}
+        else if(g.status!==404){fail(g.status===403?'Accès refusé : le jeton n\'a pas le droit d\'écrire dans ce dépôt.':`Erreur GitHub (${g.status}).`,g.status===403);return;}
         if(sha&&!confirm(`« ${fileName} » existe déjà sur GitHub. Le remplacer ?`)){ov.style.display='none';return;}
         const r=await fetch(api,{method:'PUT',headers,body:JSON.stringify({
             message:`${sha?'Mise à jour':'Ajout'} de ${fileName} depuis l'éditeur`,
             content:_b64(json),branch:GH_BRANCH,...(sha?{sha}:{})
         })});
         if(r.status===401){localStorage.removeItem(GH_TOKEN_KEY);ov.style.display='none';_askGitHubToken(()=>pushProgramToGitHub(json,fileName),'Jeton refusé par GitHub (expiré ou invalide). Colle un nouveau jeton.');return;}
-        if(r.status===403||r.status===404){fail('Accès refusé : le jeton n\'a pas le droit d\'écrire dans ce dépôt (permission « Contents : Read and write » sur mxv-training/plan).');return;}
+        if(r.status===403||r.status===404){fail('Accès refusé : le jeton n\'a pas le droit d\'écrire dans ce dépôt (permission « Contents : Read and write » sur mxv-training/plan).',true);return;}
         if(r.status===409){fail('Le fichier a changé sur GitHub pendant l\'envoi. Réessaie.');return;}
         if(!r.ok){fail(`Erreur GitHub (${r.status}).`);return;}
         const link=GH_VIEW_BASE+encodeURIComponent(fileName);
         body.innerHTML=`<div style="color:var(--green);font-weight:700;margin-bottom:8px;">✓ ${fileName} ${sha?'mis à jour':'ajouté'} sur GitHub</div>
             <div style="font-size:12px;color:var(--text-dim);line-height:1.5;">Le lien client se met à jour d'ici une minute environ :</div>
             <div style="margin-top:8px;font-size:12px;word-break:break-all;background:var(--card-2);border:1px solid var(--divider-2);border-radius:8px;padding:8px 10px;color:var(--text-2);">${link}</div>`;
-        ov.querySelector('.modal').insertAdjacentHTML('beforeend',`<div class="modal-footer"><button class="btn-cancel-main" data-act="forget" style="margin-right:auto;font-size:11px;">Oublier le jeton</button><button class="btn-cancel-main" data-act="copy" style="color:var(--text);">Copier le lien</button><button class="btn-save-main" data-act="close">OK</button></div>`);
+        ov.querySelector('.modal').insertAdjacentHTML('beforeend',`<div class="modal-footer"><button class="btn-cancel-main" data-act="forget" style="margin-right:auto;font-size:11px;">Changer le jeton</button><button class="btn-cancel-main" data-act="copy" style="color:var(--text);">Copier le lien</button><button class="btn-save-main" data-act="close">OK</button></div>`);
         ov.querySelector('[data-act="close"]').onclick=()=>{ov.style.display='none';};
-        ov.querySelector('[data-act="forget"]').onclick=e=>{localStorage.removeItem(GH_TOKEN_KEY);e.target.textContent='Jeton oublié';e.target.disabled=true;};
+        ov.querySelector('[data-act="forget"]').onclick=()=>{localStorage.removeItem(GH_TOKEN_KEY);ov.style.display='none';_askGitHubToken(null);};
         ov.querySelector('[data-act="copy"]').onclick=async e=>{
             let ok=false;try{await navigator.clipboard.writeText(link);ok=true;}catch(err){}
             if(!ok){const ta=document.createElement('textarea');ta.value=link;ta.style.cssText='position:fixed;opacity:0;font-size:16px';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy');}catch(err){}ta.remove();}
