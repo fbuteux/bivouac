@@ -220,18 +220,12 @@ body.app #refresh{visibility:hidden}
 //  Les programmes (.json) sont lus dans le dépôt GitHub qui publie view.html.
 //  Toujours le dépôt des programmes publiés (mxv-training.github.io/plan),
 //  quel que soit le site qui héberge ce dashboard.
-//  On peut forcer un dépôt : index.html?repo=compte/depot
 // ════════════════════════════════════════════════════════════════════════════
 const DEFAULT_REPO = 'mxv-training/plan';
 const VIEW_BASE = 'https://mxv-training.github.io/plan/view.html?file=';
 const IGNORE = ['bibliotheque.json', 'manifest.json', 'package.json', 'package-lock.json'];
 
-function detectRepo() {
-    const p = new URLSearchParams(location.search).get('repo');
-    if (p && /^[\w.-]+\/[\w.-]+$/.test(p)) return p;
-    return DEFAULT_REPO;
-}
-const REPO = detectRepo();
+const REPO = DEFAULT_REPO; // fixe : https://mxv-training.github.io/plan/
 
 // Couleurs muscles (bibliotheque.json) → libellé
 const MUSCLES = {
