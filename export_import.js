@@ -187,7 +187,7 @@ function mailFallback(json, fileName, subject){
             1. Le fichier <b></b> se télécharge (confirme si ton téléphone le demande).<br>
             2. Ouvre le mail, puis ajoute le fichier en pièce jointe.
         </div>
-        <div class="modal-footer"><button class="btn-cancel-main" data-act="close">Fermer</button><button class="btn-cancel-main" data-act="dl" style="color:var(--text);">Re-télécharger</button><a class="btn-save-main" style="text-decoration:none;display:inline-flex;align-items:center;" href="">Ouvrir le mail</a></div>
+        <div class="modal-footer"><button class="btn-cancel-main" data-act="close">Fermer</button><button class="btn-cancel-main" data-act="dl" style="color:var(--text);">Re-télécharger</button><a class="btn-save-main" style="text-decoration:none;display:inline-flex;align-items:center;" href="" target="_top">Ouvrir le mail</a></div>
     </div>`;
     ov.querySelector('.modal-body b').textContent=fileName;
     ov.querySelector('a.btn-save-main').href=href;
@@ -206,6 +206,23 @@ function handleImportFile(file){
     const r=new FileReader();
     r.onload=ev=>{try{const p=JSON.parse(ev.target.result);setProgName(bn);document.getElementById('import-modal-overlay').style.display='none';loadProgramIntoTable(p);}catch(err){const e=document.getElementById('import-error');e.textContent='Fichier JSON invalide.';e.style.display='block';}};
     r.readAsText(file);
+}
+// Appelée par le dashboard (plans.html, bouton « Éditer ») : charge un programme déjà lu.
+// Attend que la bibliothèque soit chargée (sinon les exercices ne seraient pas recréés).
+function loadProgramFromData(program, baseName){
+    return new Promise(resolve=>{
+        const t0=Date.now();
+        const go=()=>{
+            if(!exerciseLibrary.length&&Date.now()-t0<10000){setTimeout(go,100);return;}
+            const nm=document.getElementById('modal-name-overlay');if(nm)nm.style.display='none';
+            loadProgramIntoTable(program);
+            // Nom = nom du fichier : le ré-export redonne le même .json (et le même lien client).
+            if(baseName)setProgName(baseName);
+            if(typeof isMobileView!=='undefined'&&isMobileView&&typeof renderMobileView==='function'){mobileWeekIdx=0;renderMobileView();}
+            resolve(true);
+        };
+        go();
+    });
 }
 function loadProgramIntoTable(program){
     while(tbody.rows.length>0)tbody.deleteRow(0);
