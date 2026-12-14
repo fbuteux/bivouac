@@ -137,6 +137,7 @@ function confirmExport(mode='download'){
     const json=JSON.stringify(program,null,4);
     closeModals(); // avant l'envoi : le mail peut ouvrir sa propre fenêtre
     if(mode==='mail') sendProgramByMail(json, sn+'.json', currentProgName||sn);
+    else if(mode==='github') pushProgramToGitHub(json, sn+'.json');
     else downloadProgramFile(json, sn+'.json');
     syncClientProgram(); // Mise à jour après export
 }
@@ -195,6 +196,90 @@ function mailFallback(json, fileName, subject){
     ov.querySelector('[data-act="dl"]').onclick=()=>downloadProgramFile(json,fileName);
     ov.querySelector('a.btn-save-main').addEventListener('click',()=>setTimeout(()=>{ov.style.display='none';},300));
     ov.style.display='flex';
+}
+
+// ======================== POUSSER SUR GITHUB ========================
+// Publie le .json dans le dépôt des programmes (mxv-training/plan) via l'API GitHub.
+// Marche sur ordinateur et téléphone. Il faut un jeton GitHub (fine-grained) avec
+// l'accès « Contents : Read and write » sur ce dépôt ; il est saisi une fois et
+// gardé sur l'appareil (localStorage).
+const GH_REPO='mxv-training/plan', GH_BRANCH='main', GH_TOKEN_KEY='benchmaster_github_token';
+const GH_VIEW_BASE='https://mxv-training.github.io/plan/view.html?file=';
+
+function _ghModal(html){
+    let ov=document.getElementById('modal-gh-overlay');
+    if(!ov){ov=document.createElement('div');ov.id='modal-gh-overlay';ov.className='modal-overlay';ov.style.zIndex='3100';document.body.appendChild(ov);}
+    ov.innerHTML=`<div class="modal" style="width:460px;">${html}</div>`;
+    ov.style.display='flex';
+    ov.querySelectorAll('[data-act="close"]').forEach(b=>b.onclick=()=>{ov.style.display='none';});
+    return ov;
+}
+function _ghHeader(title,sub){return `<div class="modal-header"><div><h3 style="margin:0;font-size:15px;font-weight:700;">${title}</h3>${sub?`<small style="color:var(--text-dim)">${sub}</small>`:''}</div></div>`;}
+function _b64(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);}
+
+function pushProgramToGitHub(json,fileName){
+    const token=localStorage.getItem(GH_TOKEN_KEY);
+    if(!token){_askGitHubToken(()=>pushProgramToGitHub(json,fileName));return;}
+    _ghPush(json,fileName,token);
+}
+
+function _askGitHubToken(onSaved,errorMsg){
+    const ov=_ghModal(`${_ghHeader('Connexion à GitHub','Une seule fois sur cet appareil')}
+        <div class="modal-body" style="padding:16px 20px;font-size:13px;line-height:1.55;color:var(--text-2);">
+            ${errorMsg?`<div style="color:var(--red);margin-bottom:10px;">${errorMsg}</div>`:''}
+            Colle un <b>jeton GitHub</b> qui peut écrire dans <b>${GH_REPO}</b>.<br>
+            <span style="color:var(--text-dim)">Pour le créer : GitHub → Settings → Developer settings → Fine-grained tokens → <i>Generate new token</i>. Choisis le propriétaire <b>mxv-training</b>, le dépôt <b>plan</b> uniquement, et la permission <b>Contents : Read and write</b>.</span>
+            <input id="gh-token-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" style="width:100%;margin-top:12px;background:var(--card-2);border:1px solid var(--divider-2);border-radius:10px;color:var(--text);padding:11px 12px;font-size:16px;font-family:inherit;outline:none;">
+            <div style="color:var(--text-dim);font-size:11px;margin-top:6px;">Le jeton reste uniquement sur cet appareil.</div>
+        </div>
+        <div class="modal-footer"><button class="btn-cancel-main" data-act="close">Annuler</button><button class="btn-save-main" data-act="save">Enregistrer</button></div>`);
+    const inp=ov.querySelector('#gh-token-input');
+    setTimeout(()=>inp.focus(),50);
+    const save=()=>{const v=inp.value.trim();if(!v){inp.focus();return;}localStorage.setItem(GH_TOKEN_KEY,v);ov.style.display='none';onSaved&&onSaved();};
+    ov.querySelector('[data-act="save"]').onclick=save;
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
+}
+
+async function _ghPush(json,fileName,token){
+    const ov=_ghModal(`${_ghHeader('Pousser sur GitHub',`${GH_REPO} · ${fileName}`)}
+        <div class="modal-body" style="padding:22px 20px;font-size:14px;color:var(--text-2);">Envoi en cours…</div>`);
+    const body=ov.querySelector('.modal-body');
+    const api=`https://api.github.com/repos/${GH_REPO}/contents/${encodeURIComponent(fileName)}`;
+    const headers={'Authorization':`Bearer ${token}`,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    const fail=(msg)=>{body.innerHTML=`<div style="color:var(--red);">${msg}</div>`;ov.querySelector('.modal').insertAdjacentHTML('beforeend','<div class="modal-footer"><button class="btn-save-main" data-act="close">Fermer</button></div>');ov.querySelector('[data-act="close"]').onclick=()=>{ov.style.display='none';};};
+    try{
+        // Le fichier existe-t-il déjà ? (il faut son « sha » pour le remplacer)
+        let sha=null;
+        const g=await fetch(`${api}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers,cache:'no-store'});
+        if(g.status===401){localStorage.removeItem(GH_TOKEN_KEY);ov.style.display='none';_askGitHubToken(()=>pushProgramToGitHub(json,fileName),'Jeton refusé par GitHub (expiré ou invalide). Colle un nouveau jeton.');return;}
+        if(g.ok){sha=(await g.json()).sha;}
+        else if(g.status!==404){fail(g.status===403?'Accès refusé : le jeton n\'a pas le droit d\'écrire dans ce dépôt.':`Erreur GitHub (${g.status}).`);return;}
+        if(sha&&!confirm(`« ${fileName} » existe déjà sur GitHub. Le remplacer ?`)){ov.style.display='none';return;}
+        const r=await fetch(api,{method:'PUT',headers,body:JSON.stringify({
+            message:`${sha?'Mise à jour':'Ajout'} de ${fileName} depuis l'éditeur`,
+            content:_b64(json),branch:GH_BRANCH,...(sha?{sha}:{})
+        })});
+        if(r.status===401){localStorage.removeItem(GH_TOKEN_KEY);ov.style.display='none';_askGitHubToken(()=>pushProgramToGitHub(json,fileName),'Jeton refusé par GitHub (expiré ou invalide). Colle un nouveau jeton.');return;}
+        if(r.status===403||r.status===404){fail('Accès refusé : le jeton n\'a pas le droit d\'écrire dans ce dépôt (permission « Contents : Read and write » sur mxv-training/plan).');return;}
+        if(r.status===409){fail('Le fichier a changé sur GitHub pendant l\'envoi. Réessaie.');return;}
+        if(!r.ok){fail(`Erreur GitHub (${r.status}).`);return;}
+        const link=GH_VIEW_BASE+encodeURIComponent(fileName);
+        body.innerHTML=`<div style="color:var(--green);font-weight:700;margin-bottom:8px;">✓ ${fileName} ${sha?'mis à jour':'ajouté'} sur GitHub</div>
+            <div style="font-size:12px;color:var(--text-dim);line-height:1.5;">Le lien client se met à jour d'ici une minute environ :</div>
+            <div style="margin-top:8px;font-size:12px;word-break:break-all;background:var(--card-2);border:1px solid var(--divider-2);border-radius:8px;padding:8px 10px;color:var(--text-2);">${link}</div>`;
+        ov.querySelector('.modal').insertAdjacentHTML('beforeend',`<div class="modal-footer"><button class="btn-cancel-main" data-act="forget" style="margin-right:auto;font-size:11px;">Oublier le jeton</button><button class="btn-cancel-main" data-act="copy" style="color:var(--text);">Copier le lien</button><button class="btn-save-main" data-act="close">OK</button></div>`);
+        ov.querySelector('[data-act="close"]').onclick=()=>{ov.style.display='none';};
+        ov.querySelector('[data-act="forget"]').onclick=e=>{localStorage.removeItem(GH_TOKEN_KEY);e.target.textContent='Jeton oublié';e.target.disabled=true;};
+        ov.querySelector('[data-act="copy"]').onclick=async e=>{
+            let ok=false;try{await navigator.clipboard.writeText(link);ok=true;}catch(err){}
+            if(!ok){const ta=document.createElement('textarea');ta.value=link;ta.style.cssText='position:fixed;opacity:0;font-size:16px';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy');}catch(err){}ta.remove();}
+            e.target.textContent=ok?'Copié ✓':'Copie impossible';
+        };
+        // Intégré au dashboard : on rafraîchit sa liste
+        try{if(window.parent!==window&&typeof window.parent.load==='function')setTimeout(()=>window.parent.load(),1500);}catch(err){}
+    }catch(err){
+        fail('Impossible de joindre GitHub. Vérifie ta connexion.');
+    }
 }
 
 // ======================== IMPORT ========================
