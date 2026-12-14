@@ -1105,7 +1105,7 @@ function openClientView() {
     localStorage.setItem('benchmaster_client_target_date', targetDate.toISOString());
     const programData = exportProgramData();
     localStorage.setItem('benchmaster_client_program', JSON.stringify(programData));
-    // Intégré au dashboard (plans.html) : on bascule sur son onglet Vue client.
+    // Intégré au dashboard (index.html) : on bascule sur son onglet Vue client.
     try { if (window.parent !== window && window.parent.openClientViewTab) { window.parent.openClientViewTab(); return; } } catch (e) {}
     window.open('view.html', '_blank');
 }

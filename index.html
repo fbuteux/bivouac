@@ -1,1672 +1,665 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Bench Master - Focus</title>
-    <link rel="apple-touch-icon" href="01.png">
-    <style>
-        :root {
-            --bg: #000000;
-            --card: #1c1c1e;
-            --card-soft: #2c2c2e;
-            --accent: #30d158; /* iOS Green */
-            --blue: #0a84ff; /* iOS Blue */
-            --orange: #ff9f0a; /* iOS Orange */
-            --pink: #ff9f0a;
-            --purple: #bf5af2;
-            --yellow: #ffd60a;
-            --red: #ff453a;
-            --text-dim: #8e8e93;
-            --text-soft: #aeaeb2;
-            --divider: #3a3a3c;
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-            background-color: var(--bg);
-            color: white;
-            margin: 0;
-            padding: 20px 12px 40px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        /* En-tête Date */
-        .header-date {
-            text-align: center;
-            margin-bottom: 24px;
-            cursor: pointer;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-            transition: transform 0.2s ease;
-        }
-
-        .header-date:active {
-            transform: scale(0.97);
-        }
-
-        .today-label {
-            color: var(--accent);
-            text-transform: uppercase;
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 1.2px;
-            transition: color 0.3s ease;
-        }
-
-        .current-date {
-            font-size: 30px;
-            font-weight: 800;
-            margin-top: 4px;
-            text-transform: capitalize;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .current-date::after {
-            content: '⌄';
-            font-size: 20px;
-            color: var(--text-dim);
-            font-weight: 600;
-            transform: translateY(-3px);
-            transition: transform 0.3s ease;
-            display: inline-block;
-        }
-
-        .header-date.cal-open .current-date::after {
-            transform: translateY(-3px) rotate(180deg);
-        }
-
-        /* Conteneur Flip */
-        .flip-container {
-            width: 100%;
-            max-width: 380px;
-            perspective: 1800px;
-            cursor: pointer;
-        }
-
-        .flipper {
-            position: relative;
-            width: 100%;
-            transition: transform 0.75s cubic-bezier(0.4, 0.0, 0.2, 1);
-            transform-style: preserve-3d;
-        }
-
-        .flip-container.flipped .flipper {
-            transform: rotateY(180deg);
-        }
-
-        /* Animation de swipe horizontal (jour précédent/suivant) */
-        /* On anime le flip-container lui-même pour ne pas perturber le rotateY du flipper */
-        .flip-container {
-            transition: transform 0s, opacity 0s;
-            will-change: transform;
-        }
-
-        .flip-container.swipe-anim {
-            transition: transform 0.28s cubic-bezier(0.33, 1, 0.68, 1), opacity 0.28s ease;
-        }
-
-        .flip-container.swipe-out-left {
-            transform: translateX(-110%);
-            opacity: 0;
-        }
-
-        .flip-container.swipe-out-right {
-            transform: translateX(110%);
-            opacity: 0;
-        }
-
-        .flip-container.swipe-in-left {
-            transform: translateX(110%);
-            opacity: 0;
-        }
-
-        .flip-container.swipe-in-right {
-            transform: translateX(-110%);
-            opacity: 0;
-        }
-
-        /* Carte de Séance */
-        .session-card {
-            background: var(--card);
-            width: 100%;
-            border-radius: 28px;
-            padding: 22px 20px;
-            box-shadow: 0 24px 48px rgba(0,0,0,0.5);
-            border: 1px solid rgba(255,255,255,0.06);
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-        }
-
-        .front { position: relative; }
-
-        .back {
-            position: absolute;
-            top: 0;
-            left: 0;
-            transform: rotateY(180deg);
-        }
-
-        /* Bandeau objectif */
-        .goal-info {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 18px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid var(--divider);
-        }
-
-        .goal-text {
-            font-size: 13px;
-            color: var(--text-dim);
-            font-weight: 500;
-            line-height: 1.35;
-        }
-
-        .goal-text strong {
-            color: white;
-            font-weight: 700;
-        }
-
-        .goal-val {
-            font-size: 22px;
-            font-weight: 800;
-
-            background: linear-gradient(135deg, #0a84ff, #bf5af2, #5e5ce6, #0a84ff);
-            background-size: 300% 300%;
-
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            text-fill-color: transparent;
-
-            animation: glowGradient 4s ease infinite;
-            filter: drop-shadow(0 0 8px rgba(191, 90, 242, 0.3));
-
-            white-space: nowrap;
-        }
-
-        /* Variante verso : dégradé orange/rose pour Camille */
-        .back .goal-val {
-            background: linear-gradient(135deg, #ff9f0a, #ff375f, #bf5af2, #ff9f0a);
-            background-size: 300% 300%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            filter: drop-shadow(0 0 8px rgba(255, 159, 10, 0.35));
-        }
-
-        @keyframes glowGradient {
-            0%   { background-position: 0% 50%; }
-            50%  { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        /* Liste des blocs exercices */
-        .workout-list {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        /* Bloc exercice (regroupe les séries d'un même mouvement) */
-        .ex-block {
-            background: var(--card-soft);
-            border-radius: 16px;
-            padding: 14px 14px 12px;
-            border: 1px solid rgba(255,255,255,0.04);
-        }
-
-        .ex-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .ex-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 17px;
-            flex-shrink: 0;
-        }
-
-        .ex-icon.bench   { background: rgba(255, 69, 58, 0.18);  }   /* Rouge */
-        .ex-icon.squat   { background: rgba(10, 132, 255, 0.18);  }  /* Bleu */
-        .ex-icon.rowing  { background: rgba(48, 209, 88, 0.18);   }  /* Vert (dos) */
-        .ex-icon.trac    { background: rgba(48, 209, 88, 0.18);   }  /* Vert (dos) */
-        .ex-icon.dm      { background: rgba(255, 55, 95, 0.18);   }  /* Rose/orange */
-        .ex-icon.course  { background: rgba(255, 255, 255, 0.12); }  /* Blanc */
-        .ex-icon.abdos   { background: rgba(191, 90, 242, 0.20);  }  /* Violet */
-
-        .ex-title {
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-        }
-
-        .ex-subtitle {
-            font-size: 12px;
-            color: var(--text-dim);
-            margin-top: 1px;
-        }
-
-        /* Lignes de séries */
-        .set-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .set-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 6px 4px 6px 6px;
-        }
-
-        .set-row + .set-row {
-            border-top: 1px solid rgba(255,255,255,0.04);
-        }
-
-        .set-info { display: flex; flex-direction: column; min-width: 0; }
-        .set-name { font-size: 14px; font-weight: 600; color: white; }
-        .set-reps { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
-
-        .set-weight {
-            font-size: 16px;
-            font-weight: 700;
-            color: white;
-            background: rgba(255,255,255,0.06);
-            padding: 5px 12px;
-            border-radius: 9px;
-            min-width: 68px;
-            text-align: center;
-            font-variant-numeric: tabular-nums;
-        }
-
-        /* Mise en avant single ligne (course, abdos) */
-        .single-line {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .single-line .value {
-            font-size: 18px;
-            font-weight: 700;
-            color: white;
-            background: rgba(255,255,255,0.06);
-            padding: 5px 14px;
-            border-radius: 9px;
-            font-variant-numeric: tabular-nums;
-        }
-
-        /* Accent coloré par type sur le nombre */
-        .ex-block.type-bench  .set-weight { color: #ff6b61; }   /* Rouge */
-        .ex-block.type-squat  .set-weight { color: #5eb0ff; }   /* Bleu */
-        .ex-block.type-rowing .set-weight { color: #5ee088; }   /* Vert */
-        .ex-block.type-trac   .set-weight { color: #5ee088; }   /* Vert */
-        .ex-block.type-dm     .set-weight { color: #ff6e8c; }   /* Rose */
-        .ex-block.type-course .single-line .value { color: #ffffff; }   /* Blanc */
-        .ex-block.type-abdos  .single-line .value { color: #d78cff; }   /* Violet */
-        /* Tractions n'a qu'une single-line */
-        .ex-block.type-trac   .single-line .value { color: #5ee088; }   /* Vert */
-
-        /* État Repos */
-        .rest-state {
-            text-align: center;
-            padding: 50px 0 40px;
-        }
-
-        .rest-icon {
-            font-size: 52px;
-            margin-bottom: 14px;
-            display: block;
-        }
-
-        .rest-title {
-            font-size: 26px;
-            font-weight: 800;
-            letter-spacing: 0.3px;
-        }
-
-        .rest-sub {
-            font-size: 13px;
-            color: var(--text-dim);
-            margin-top: 6px;
-        }
-
-        .next-session {
-            margin-top: 22px;
-            font-size: 13px;
-            color: var(--accent);
-            font-weight: 600;
-            line-height: 1.5;
-        }
-
-        /* Hint flip */
-        .flip-hint {
-            margin-top: 14px;
-            font-size: 11px;
-            color: var(--text-dim);
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-            opacity: 0.7;
-        }
-
-        .flip-hint .arrow {
-            display: inline-block;
-            animation: pulseArrow 2s ease-in-out infinite;
-        }
-
-        @keyframes pulseArrow {
-            0%, 100% { opacity: 0.4; transform: translateX(0); }
-            50%      { opacity: 1;   transform: translateX(3px); }
-        }
-
-        /* Badge Camille sur le verso */
-        .persona-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            background: rgba(255, 159, 10, 0.15);
-            color: var(--orange);
-            font-size: 11px;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 6px;
-            letter-spacing: 0.3px;
-            text-transform: uppercase;
-            margin-bottom: 4px;
-        }
-
-        /* Badge deload */
-        .deload-chip {
-            display: inline-block;
-            background: rgba(255, 214, 10, 0.15);
-            color: var(--yellow);
-            font-size: 10px;
-            font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 5px;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-            margin-left: 6px;
-            vertical-align: middle;
-        }
-        /* ====================================================================
-           CALENDRIER
-           Esprit Apple : sheet pleine largeur, transitions douces, pas de bordure
-           ==================================================================== */
-
-        /* Conteneur principal qui orchestre la transition carte ↔ calendrier */
-        .stage {
-            width: 100%;
-            max-width: 380px;
-            position: relative;
-            min-height: 460px;
-        }
-
-        .stage > .flip-container,
-        .stage > .calendar-view {
-            transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                        transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        /* Mode normal : carte visible, calendrier masqué */
-        .stage:not(.cal-mode) .calendar-view {
-            opacity: 0;
-            transform: translateY(-10px) scale(0.98);
-            pointer-events: none;
-            position: absolute;
-            inset: 0;
-        }
-
-        /* Mode calendrier : carte masquée, calendrier visible */
-        .stage.cal-mode .flip-container {
-            opacity: 0;
-            transform: translateY(10px) scale(0.97);
-            pointer-events: none;
-            position: absolute;
-            inset: 0;
-        }
-        .stage.cal-mode .calendar-view {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-            pointer-events: auto;
-        }
-
-        .calendar-view {
-            width: 100%;
-        }
-
-        /* Sélecteur de mois (en haut, scrollable horizontalement) */
-        .month-selector {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            scroll-behavior: smooth;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            padding: 4px 2px 14px;
-            margin-bottom: 6px;
-            scroll-snap-type: x mandatory;
-        }
-        .month-selector::-webkit-scrollbar { display: none; }
-
-        .month-pill {
-            flex-shrink: 0;
-            padding: 8px 16px;
-            background: var(--card);
-            border-radius: 999px;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--text-soft);
-            cursor: pointer;
-            border: 1px solid rgba(255,255,255,0.04);
-            transition: all 0.25s ease;
-            scroll-snap-align: center;
-            white-space: nowrap;
-            text-transform: capitalize;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .month-pill:active { transform: scale(0.95); }
-
-        .month-pill.active {
-            background: white;
-            color: black;
-            border-color: white;
-            font-weight: 700;
-        }
-
-        /* Container scrollable des mois */
-        .months-scroll {
-            max-height: 70vh;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            scroll-behavior: smooth;
-            scrollbar-width: none;
-            padding: 0 2px 40px;
-            mask-image: linear-gradient(to bottom, transparent 0, black 12px, black calc(100% - 28px), transparent 100%);
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 12px, black calc(100% - 28px), transparent 100%);
-        }
-        .months-scroll::-webkit-scrollbar { display: none; }
-
-        .month-block {
-            margin-bottom: 28px;
-        }
-
-        .month-title {
-            font-size: 22px;
-            font-weight: 800;
-            margin: 4px 4px 14px;
-            text-transform: capitalize;
-            letter-spacing: -0.3px;
-        }
-
-        .month-title .year-tag {
-            color: var(--text-dim);
-            font-weight: 600;
-            font-size: 18px;
-            margin-left: 8px;
-        }
-
-        /* Grille jours */
-        .weekday-row {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            margin: 0 0 8px;
-        }
-
-        .weekday-cell {
-            text-align: center;
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .day-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 2px;
-        }
-
-        .day-cell {
-            aspect-ratio: 1 / 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            border-radius: 12px;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            transition: background 0.2s ease, transform 0.15s ease;
-        }
-
-        .day-cell.empty {
-            cursor: default;
-            pointer-events: none;
-        }
-
-        .day-cell:active:not(.empty) {
-            transform: scale(0.92);
-        }
-
-        .day-cell:hover:not(.empty):not(.today) {
-            background: rgba(255,255,255,0.04);
-        }
-
-        .day-num {
-            font-size: 16px;
-            font-weight: 600;
-            color: white;
-            line-height: 1;
-        }
-
-        /* Jour de repos : numéro plus discret */
-        .day-cell.rest .day-num {
-            color: var(--text-dim);
-            font-weight: 500;
-        }
-
-        /* Conteneur de pastilles (jusqu'à 5 dots côte à côte) */
-        .day-dots {
-            display: flex;
-            gap: 2px;
-            margin-top: 4px;
-            min-height: 5px;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .day-dot {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            flex-shrink: 0;
-            /* La pastille blanche prend une légère bordure pour être visible */
-        }
-        .day-dot.dot-course {
-            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15);
-        }
-
-        .day-cell.rest .day-dots {
-            visibility: hidden;
-        }
-
-        /* Aujourd'hui : pastille blanche pleine */
-        .day-cell.today {
-            background: rgba(255,255,255,0.08);
-        }
-
-        .day-cell.today .day-num {
-            color: var(--accent);
-            font-weight: 800;
-        }
-
-        /* Jour sélectionné (différent d'aujourd'hui) */
-        .day-cell.selected:not(.today) {
-            background: rgba(10, 132, 255, 0.15);
-        }
-        .day-cell.selected:not(.today) .day-num {
-            color: var(--blue);
-            font-weight: 800;
-        }
-
-        /* Hors plage (avant un mois en arrière, après 12 mois) */
-        .day-cell.out-of-range {
-            opacity: 0.25;
-            pointer-events: none;
-        }
-
-        /* Jours passés : pastilles plus foncées + numéro légèrement atténué */
-        .day-cell.past .day-num {
-            color: var(--text-soft);
-            opacity: 0.6;
-        }
-        .day-cell.past.rest .day-num {
-            opacity: 0.4;
-        }
-        .day-cell.past .day-dot {
-            opacity: 0.45;
-            filter: saturate(0.7);
-        }
-
-        /* Semaine de deload : fond léger jaune translucide sur toute la rangée */
-        .day-cell.deload {
-            background: rgba(255, 214, 10, 0.06);
-        }
-        /* Coins arrondis : on ne les coupe pas par cellule, on les laisse round */
-        .day-cell.deload.today {
-            background: rgba(255, 214, 10, 0.10);
-        }
-        /* Deload passé : fond plus foncé/désaturé */
-        .day-cell.past.deload {
-            background: rgba(255, 214, 10, 0.025);
-        }
-
-        /* Légende du programme Camille */
-        .header-date.camille-mode .today-label {
-            color: var(--orange);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>2MAN1PUMP</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E3A8A'/%3E%3Cg fill='%23fff'%3E%3Crect x='8' y='26' width='6' height='12' rx='2'/%3E%3Crect x='14' y='20' width='7' height='24' rx='2'/%3E%3Crect x='21' y='29' width='22' height='6' rx='2'/%3E%3Crect x='43' y='20' width='7' height='24' rx='2'/%3E%3Crect x='50' y='26' width='6' height='12' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-atelier.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="2MAN1PUMP">
+<meta name="theme-color" content="#0B0C0A">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+    --bg:#0B0C0A; --bg-2:#10110F; --card:#17191A; --card-2:#22251F; --card-3:#2E322C;
+    --divider:#2E322C; --divider-2:#3A3E37;
+    --text:#F3F1EA; --text-2:#E6E4DC; --text-dim:#A3A597; --text-faint:#5C5F55;
+    --accent:#8EA6F0; --accent-fill:#1E3A8A; --accent-soft:rgba(142,166,240,0.12);
+    --glacier:#6EC3F0; --green:#30d158; --orange:#ff9f0a; --red:#ff453a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.num,h1,.kpi-val,.wk-num{font-family:"Space Grotesk",Inter,sans-serif}
+button{font-family:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 40px}
+
+/* Barre de navigation */
+.nav{position:sticky;top:0;z-index:40;background:rgba(11,12,10,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--divider)}
+.nav-in{max-width:1240px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px 10px;display:flex;align-items:center;gap:16px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--divider);border-radius:12px;padding:3px}
+.tab{display:flex;align-items:center;gap:7px;color:var(--text-dim);text-decoration:none;font-size:13px;font-weight:600;padding:8px 14px;border-radius:9px;-webkit-tap-highlight-color:transparent;transition:color .12s,background .12s}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--accent-fill);color:#fff}
+.tab svg{flex-shrink:0}
+.nav .btn{margin-left:auto}
+
+/* Vue client / éditeur intégrés (iframes sous la barre) */
+#frames{position:fixed;left:0;right:0;top:var(--nav-h,57px);bottom:0;z-index:30;background:var(--bg);visibility:hidden;pointer-events:none}
+body.app #frames{visibility:visible;pointer-events:auto}
+body.app{overflow:hidden}
+body.app .wrap{visibility:hidden}
+body.app #refresh{visibility:hidden}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);visibility:hidden}
+#frames iframe.on{visibility:inherit}
+.fbar{position:absolute;left:0;right:0;top:0;height:40px;display:none;align-items:center;gap:8px;padding:0 14px;background:var(--bg-2);border-bottom:1px solid var(--divider);font-size:13px;z-index:2}
+#frames.has-bar .fbar{display:flex}
+#frames.has-bar #f-view{top:40px;height:calc(100% - 40px)}
+.fbar b{font-weight:700}
+.fbar .sp{flex:1}
+.fbar a,.fbar button{background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;padding:6px 4px;font-family:inherit}
+
+/* En-tête */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.page-title{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;font-weight:700;letter-spacing:-.5px;margin:0}
+.page-sub{color:var(--text-dim);font-size:13px;margin-top:2px}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px;letter-spacing:-.3px}
+.logo b{color:var(--accent)}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:var(--accent-fill);display:flex;align-items:center;justify-content:center}
+.btn{background:var(--card-2);color:var(--text);border:1px solid var(--divider-2);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:#fff}
+.btn.ok{color:var(--green);border-color:var(--green)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--divider);border-radius:16px;padding:14px 16px}
+.kpi-label{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text-dim)}
+.kpi-val{font-size:28px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+.kpi-sub{font-size:12px;color:var(--text-dim);margin-top:2px}
+
+/* Barre d'outils */
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.search{flex:1;min-width:180px;background:var(--card);border:1px solid var(--divider);border-radius:10px;color:var(--text);padding:10px 12px;font-size:14px;outline:none;font-family:inherit}
+.search:focus{border-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--divider);border-radius:10px;padding:3px;gap:2px}
+.seg button{background:none;border:none;color:var(--text-dim);font-size:12px;font-weight:600;padding:7px 12px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--accent-fill);color:#fff}
+
+/* Inventaire */
+.list{background:var(--card);border:1px solid var(--divider);border-radius:16px;overflow:hidden}
+.head,.row{display:grid;grid-template-columns:minmax(180px,1.4fr) 110px minmax(170px,1.2fr) minmax(120px,.9fr) minmax(150px,1fr) auto;gap:16px;align-items:center;padding:12px 16px}
+.head{background:var(--bg-2);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--divider)}
+.item{border-bottom:1px solid var(--divider)}
+.item:last-child{border-bottom:none}
+.row{cursor:pointer;transition:background .12s}
+.row:hover{background:rgba(255,255,255,.025)}
+.name{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;min-width:0}
+.name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{color:var(--text-faint);font-size:12px;transition:transform .15s;flex-shrink:0}
+.item.open .chev{transform:rotate(90deg)}
+.sub{font-size:12px;color:var(--text-dim);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.chip i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-run{color:var(--green);background:rgba(48,209,88,.12)}
+.st-next{color:var(--glacier);background:rgba(110,195,240,.12)}
+.st-none{color:var(--text-dim);background:var(--card-2)}
+.st-err{color:var(--red);background:rgba(255,69,58,.12)}
+.prog-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:6px;gap:8px}
+.prog-top .num{font-size:15px;font-weight:700}
+.prog-top small{color:var(--text-dim);font-size:11px;white-space:nowrap}
+.bar{height:6px;border-radius:99px;background:var(--card-3);overflow:hidden;display:flex}
+.bar > div{height:100%}
+.today{font-size:13px}
+.today small{display:block;color:var(--text-dim);font-size:11px;margin-top:2px}
+.mix{height:8px;border-radius:99px;overflow:hidden;display:flex;background:var(--card-3)}
+.mix-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--text-dim)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle;position:relative;top:-1px}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.icon-btn{width:36px;height:36px;border-radius:10px;background:var(--card-2);border:1px solid var(--divider-2);color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn.ok{border-color:var(--green);color:var(--green)}
+
+/* Détail */
+.detail{display:none;padding:4px 16px 18px;background:var(--bg-2);border-top:1px solid var(--divider)}
+.item.open .detail{display:block}
+.dgrid{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px}
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.kv-grid .kv:nth-last-child(2):nth-child(odd){border-bottom:none}
+.box{background:var(--card);border:1px solid var(--divider);border-radius:14px;padding:14px}
+.box h4{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--divider)}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--text-dim)}
+.kv b{font-weight:600;text-align:right}
+.notes{font-size:12px;color:var(--text-dim);line-height:1.5;margin-top:10px;white-space:pre-wrap}
+
+.empty{padding:40px 16px;text-align:center;color:var(--text-dim);font-size:14px}
+.foot{margin-top:14px;font-size:11px;color:var(--text-faint);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%) translateY(20px);opacity:0;background:var(--card-2);border:1px solid var(--divider-2);color:var(--text);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;transition:all .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Téléphone */
+@media (max-width:860px){
+    /* pas de flou sur .nav : sinon la barre fixe du bas resterait collée à l'en-tête */
+    .nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+    .nav-in{padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px}
+    .nav .btn span{display:none}
+    .nav .btn{padding:8px 10px}
+    /* Onglets en barre fixe en bas d'écran */
+    .tabs{position:fixed;left:0;right:0;bottom:0;z-index:45;border-radius:0;border:none;border-top:1px solid var(--divider);background:rgba(16,17,15,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px);gap:0}
+    .tab{flex:1;flex-direction:column;gap:3px;font-size:10.5px;font-weight:600;padding:6px 0;border-radius:10px;justify-content:center}
+    .tab.on{background:none;color:var(--accent)}
+    .tab svg{width:22px;height:22px}
+    .wrap{padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 84px)}
+    /* Vue / éditeur : on masque l'en-tête du haut, l'appli intégrée a le sien */
+    body.app .nav-in > .logo, body.app .nav-in > .btn{display:none}
+    body.app .nav-in{padding:0}
+    #frames{top:env(safe-area-inset-top,0px);bottom:var(--tab-h,64px)}
+    .kpis{gap:8px;margin-bottom:14px}
+    .kpi{padding:12px 14px;border-radius:14px}
+    .kpi-val{font-size:24px;margin-top:4px}
+    .kpi-sub{font-size:11px}
+    .search{font-size:16px} /* évite le zoom auto d'iOS */
+    .tools{gap:8px}
+    .head{display:none}
+    .row{grid-template-columns:1fr auto;grid-template-areas:"name acts" "status status" "prog prog" "today mix";gap:10px 12px;padding:14px}
+    .row:hover{background:none}
+    .detail{padding:2px 12px 14px}
+    .box{padding:12px}
+    .icon-btn{width:40px;height:40px}
+    .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+    .c-name{grid-area:name;min-width:0}
+    .c-status{grid-area:status}
+    .c-prog{grid-area:prog}
+    .c-today{grid-area:today}
+    .c-mix{grid-area:mix}
+    .c-acts{grid-area:acts}
+    .dgrid{grid-template-columns:1fr}
+    .kv-grid{column-gap:14px}
+    .kv-grid .kv{flex-direction:column;gap:2px;justify-content:flex-start}
+    .kv-grid .kv span{font-size:11px}
+    .kv-grid .kv b{text-align:left}
+    .seg{width:100%}
+    .seg button{flex:1}
+}
+</style>
 </head>
 <body>
+<nav class="nav">
+    <div class="nav-in">
+        <a class="logo" href="#dashboard" style="color:inherit;text-decoration:none">
+            <div class="logo-mark"><svg width="20" height="20" viewBox="0 0 64 64" fill="#fff"><rect x="6" y="24" width="7" height="16" rx="2"/><rect x="13" y="16" width="8" height="32" rx="2"/><rect x="21" y="28" width="22" height="8" rx="2"/><rect x="43" y="16" width="8" height="32" rx="2"/><rect x="51" y="24" width="7" height="16" rx="2"/></svg></div>
+            <div>2MAN<b>1</b>PUMP</div>
+        </a>
+        <div class="tabs">
+            <a class="tab on" href="#dashboard" data-tab="dashboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a>
+            <a class="tab" href="#view" data-tab="view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg><span>Vue client</span></a>
+            <a class="tab" href="#editor" data-tab="editor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 21V9"/></svg><span>Éditeur</span></a>
+        </div>
+        <button class="btn" id="refresh" title="Recharger la liste">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+            <span>Actualiser</span>
+        </button>
+    </div>
+</nav>
+<div class="wrap">
+    <div class="kpis" id="kpis"></div>
 
-    <div class="header-date" id="headerDate">
-        <div class="today-label" id="day-label">Aujourd'hui</div>
-        <div class="current-date" id="display-date">--/--</div>
+    <div class="tools">
+        <input class="search" id="search" type="search" placeholder="Rechercher un programme…" autocomplete="off">
+        <div class="seg" id="filters">
+            <button data-f="all" class="on">Tous</button>
+            <button data-f="run">En cours</button>
+            <button data-f="next">À venir</button>
+            <button data-f="none">Sans date</button>
+        </div>
     </div>
 
-    <div id="stage" class="stage">
-        <div id="flipContainer" class="flip-container">
-            <div class="flipper">
-                <div id="app" class="session-card front"></div>
-                <div id="appBack" class="session-card back"></div>
-            </div>
-        </div>
-
-        <div id="calendarView" class="calendar-view">
-            <div id="monthSelector" class="month-selector"></div>
-            <div id="monthsScroll" class="months-scroll"></div>
-        </div>
+    <div class="list">
+        <div class="head"><div>Programme</div><div>Statut</div><div>Avancement</div><div>Aujourd'hui</div><div>Répartition</div><div style="text-align:right">Lien</div></div>
+        <div id="rows"><div class="empty">Chargement des programmes…</div></div>
     </div>
-
+    <div class="foot" id="foot"></div>
+</div>
+<div id="frames">
+    <div class="fbar"><span style="color:var(--text-dim)">Programme</span><b id="fbar-name"></b><span class="sp"></span><a id="fbar-full" href="#" target="_blank" rel="noopener">Plein écran ↗</a><button id="fbar-close" title="Revenir au programme de l'éditeur">✕</button></div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
-    // ========================================================================
-    //  CONFIGURATION
-    // ========================================================================
-    const START_DATE = new Date(2026, 2, 28); // Jeudi 2 avril 2026 (heure locale) = début S1 du cycle
+// ════════════════════════════════════════════════════════════════════════════
+//  CONFIG
+//  Les programmes (.json) sont lus dans le dépôt GitHub qui publie view.html.
+//  Toujours le dépôt des programmes publiés (mxv-training.github.io/plan),
+//  quel que soit le site qui héberge ce dashboard.
+//  On peut forcer un dépôt : index.html?repo=compte/depot
+// ════════════════════════════════════════════════════════════════════════════
+const DEFAULT_REPO = 'mxv-training/plan';
+const VIEW_BASE = 'https://mxv-training.github.io/plan/view.html?file=';
+const IGNORE = ['bibliotheque.json', 'manifest.json', 'package.json', 'package-lock.json'];
 
-    // ── PREMIER JOUR DU BLOC (décalage des séances) ─────────────────────────
-    // Décale TOUTES les séances de N jours plus TÔT sur le calendrier.
-    // Les semaines et le deload NE bougent PAS (ancrés sur START_DATE).
-    //   N = 2  →  jeudi devient mardi, vendredi devient mercredi (réglage actuel).
-    //   N = 0  →  aucun décalage.   N = 1 → mercredi, N = 3 → lundi, etc.
-    // Le 1er jour du bloc était jeudi ; passe N à 2 pour l'avoir le mardi.
-    const DAY_SHIFT = 2;
+function detectRepo() {
+    const p = new URLSearchParams(location.search).get('repo');
+    if (p && /^[\w.-]+\/[\w.-]+$/.test(p)) return p;
+    return DEFAULT_REPO;
+}
+const REPO = detectRepo();
 
-    const BASE_GOAL = 120;      // Objectif bench principal (recto)
-    const CAMILLE_GOAL = 37.5;  // Objectif bench Camille (verso)
-    const CAMILLE_RATIO = CAMILLE_GOAL / BASE_GOAL; // 0.3125
+// Couleurs muscles (bibliotheque.json) → libellé
+const MUSCLES = {
+    '#ff453a': 'Pecs', '#30d158': 'Dos', '#ff9f0a': 'Épaules', '#ffd60a': 'Bras',
+    '#0a84ff': 'Jambes', '#bf5af2': 'Abdos', '#ffffff': 'Cardio', '#aeaeb2': 'Cardio'
+};
+const DAYS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const WEEK_ORDER = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
-    // Objectifs de base par exercice (recto)
-    // Ces max servent de référence, les % s'appliquent dessus
-    const MAX_REF = {
-        bench: 120,
-        squat: 125,    // Déduit du CSV : S4 1x1 100% = 125 kg
-        dm:    45      // Déduit du CSV : S4 1x3 95% = 45 kg → 1RM ≈ 47.5 kg. On garde 45 comme charge cible 100% opérationnelle
-    };
+let plans = [];       // { file, name, data?, error?, stats? }
+let filter = 'all', query = '';
+const openSet = new Set();
 
-    // ========================================================================
-    //  PROGRAMME BENCH (inchangé par rapport à l'existant)
-    // ========================================================================
-    const benchProgram = {
-        1: {
-            "Jeudi":    [{t: "Classique",   r: "1x3", p: 80}, {t: "Classique",   r: "1x3", p: 82}, {t: "Classique",   r: "1x3", p: 84}, {t: "Large/Serrée", r: "1x8", p: 70}, {t: "Large/Serrée", r: "1x8", p: 67}],
-            "Vendredi": [{t: "2ct Pause",   r: "1x5", p: 65}, {t: "2ct Pause",   r: "1x5", p: 70}, {t: "2ct Pause",   r: "1x5", p: 75}, {t: "Classique",    r: "1x7", p: 65}],
-            "Samedi":   [{t: "Larsen Press",r: "1x7", p: 60}, {t: "Larsen Press",r: "2x7", p: 65}, {t: "Larsen Press",r: "1x7", p: 62}],
-            "Dimanche": [{t: "Classique",   r: "1x1", p: 80}, {t: "Classique",   r: "1x1", p: 85}, {t: "Classique",   r: "1x1", p: 89}, {t: "Classique",    r: "1x7", p: 65}]
-        },
-        2: {
-            "Jeudi":    [{t: "Classique",   r: "1x3", p: 80}, {t: "Classique",   r: "1x3", p: 82}, {t: "Classique",   r: "1x3", p: 84}, {t: "Large/Serrée", r: "1x8", p: 70}, {t: "Large/Serrée", r: "1x8", p: 67}],
-            "Vendredi": [{t: "2ct Pause",   r: "1x5", p: 65}, {t: "2ct Pause",   r: "1x5", p: 70}, {t: "2ct Pause",   r: "1x5", p: 75}, {t: "Classique",    r: "1x7", p: 65}],
-            "Samedi":   [{t: "Larsen Press",r: "1x7", p: 60}, {t: "Larsen Press",r: "2x7", p: 65}, {t: "Larsen Press",r: "1x7", p: 62}],
-            "Dimanche": [{t: "Classique",   r: "1x1", p: 85}, {t: "Classique",   r: "1x1", p: 89}, {t: "Classique",   r: "1x1", p: 92}, {t: "Classique",    r: "1x7", p: 65}]
-        },
-        3: {
-            "Jeudi":    [{t: "Classique",   r: "1x3", p: 82}, {t: "Classique",   r: "1x3", p: 84}, {t: "Classique",   r: "1x3", p: 87}, {t: "Large/Serrée", r: "1x8", p: 70}, {t: "Large/Serrée", r: "1x8", p: 67}],
-            "Vendredi": [{t: "2ct Pause",   r: "1x5", p: 65}, {t: "2ct Pause",   r: "1x5", p: 70}, {t: "2ct Pause",   r: "1x5", p: 75}, {t: "Classique",    r: "1x7", p: 65}],
-            "Samedi":   [{t: "Larsen Press",r: "1x7", p: 60}, {t: "Larsen Press",r: "2x7", p: 65}, {t: "Larsen Press",r: "1x7", p: 62}],
-            "Dimanche": [{t: "Classique",   r: "1x1", p: 89}, {t: "Classique",   r: "1x1", p: 92}, {t: "Classique",   r: "1x1", p: 95}, {t: "Classique",    r: "1x7", p: 65}]
-        },
-        4: {
-            "Jeudi":    [{t: "Classique",   r: "1x3", p: 75}, {t: "Classique",   r: "1x3", p: 77}, {t: "Classique",   r: "1x3", p: 80}, {t: "Large/Serrée", r: "1x8", p: 67}, {t: "Large/Serrée", r: "1x8", p: 63}],
-            "Vendredi": [{t: "2ct Pause",   r: "1x4", p: 65}, {t: "2ct Pause",   r: "1x4", p: 70}, {t: "2ct Pause",   r: "1x4", p: 75}, {t: "Classique",    r: "1x7", p: 65}],
-            "Samedi":   [{t: "Larsen Press",r: "1x7", p: 60}, {t: "Larsen Press",r: "1x7", p: 65}, {t: "Larsen Press",r: "1x7", p: 62}],
-            "Dimanche": [{t: "Classique",   r: "1x1", p: 90}, {t: "Classique",   r: "1x1", p: 95}, {t: "Classique",   r: "1x1", p: 100}, {t: "Classique",    r: "1x7", p: 65}]
-        },
-        5: {
-            "Jeudi":    [{t: "Classique",   r: "1x5", p: 60}, {t: "Classique",   r: "1x5", p: 65}, {t: "Classique",   r: "1x5", p: 70}],
-            "Vendredi": [{t: "2ct Pause",   r: "1x5", p: 60}, {t: "2ct Pause",   r: "1x5", p: 65}, {t: "Classique",   r: "1x5", p: 60}],
-            "Samedi":   [{t: "Larsen Press",r: "1x6", p: 55}, {t: "Larsen Press",r: "1x6", p: 60}],
-            "Dimanche": [{t: "Classique",   r: "1x3", p: 70}, {t: "Classique",   r: "1x3", p: 75}, {t: "Classique",   r: "1x5", p: 60}]
-        }
-    };
+// ════════════════════════════════════════════════════════════════════════════
+//  OUTILS
+// ════════════════════════════════════════════════════════════════════════════
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const fmtDate = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+const linkFor = file => VIEW_BASE + encodeURIComponent(file);
 
-    // ========================================================================
-    //  PROGRAMME SQUAT (tiré du CSV — mardi / vendredi / dimanche)
-    //  Charges exprimées en % du 1RM ref (125 kg)
-    //  Multiple de 2,5
-    // ========================================================================
-    const squatProgram = {
-        1: {
-            "Mardi":    [{t: "Squat",       r: "1x3", p: 80}],
-            "Vendredi": [{t: "Squat",       r: "1x3", p: 82}],
-            "Dimanche": [{t: "Squat",       r: "1x3", p: 84}, {t: "Squat",       r: "1x5", p: 75}]
-        },
-        2: {
-            "Mardi":    [{t: "Squat",       r: "1x5", p: 70}],
-            "Vendredi": [{t: "Squat",       r: "1x5", p: 75}],
-            "Dimanche": [{t: "Squat",       r: "1x5", p: 75}, {t: "Squat",       r: "1x5", p: 80}]
-        },
-        3: {
-            "Mardi":    [{t: "Squat",       r: "1x3", p: 82}],
-            "Vendredi": [{t: "Squat",       r: "1x3", p: 84}],
-            "Dimanche": [{t: "Squat",       r: "1x3", p: 87}, {t: "Squat",       r: "1x5", p: 90}]
-        },
-        4: {
-            "Mardi":    [{t: "Squat",       r: "1x3", p: 92}],
-            "Vendredi": [{t: "Squat",       r: "1x3", p: 95}],
-            "Dimanche": [{t: "Squat",       r: "1x3", p: 95}, {t: "Squat",       r: "1x1", p: 100}]
-        },
-        5: {
-            "Mardi":    [{t: "Squat",       r: "3x5", p: 60}],
-            "Vendredi": [{t: "Squat",       r: "3x5", p: 60}],
-            "Dimanche": [{t: "Squat",       r: "3x5", p: 60}]
-        }
-    };
+// Même calcul que view.html : on prend la partie AAAA-MM-JJ de startDate.
+function startOf(prog) {
+    if (!prog.startDate) return null;
+    const [y, m, d] = String(prog.startDate).split('T')[0].split('-').map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+}
+function daysBetween(a, b) {
+    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+}
+function topItems(day) { return Array.isArray(day) ? day : []; }
+function flatItems(day) {
+    const out = [];
+    topItems(day).forEach(it => { if (it && it.cardType === 'box') (it.items || []).forEach(x => out.push(x)); else if (it) out.push(it); });
+    return out;
+}
+function setsOf(it) { return it.cardType === 'muscu' ? (Array.isArray(it.sets) ? it.sets.length : 0) : 1; }
 
-    // ========================================================================
-    //  PROGRAMME ROWING (tiré du CSV — mardi / vendredi / dimanche)
-    //  Charges absolues en kg (pas en %), multiple de 2
-    // ========================================================================
-    const rowingProgram = {
-        1: {
-            "Mardi":    [{t: "Rowing",  r: "3x8", kg: 34}],
-            "Vendredi": [{t: "Rowing",  r: "3x8", kg: 34}],
-            "Dimanche": [{t: "Rowing",  r: "3x8", kg: 34}]
-        },
-        2: {
-            "Mardi":    [{t: "Rowing",  r: "3x8", kg: 34}],
-            "Vendredi": [{t: "Rowing",  r: "3x8", kg: 36}],
-            "Dimanche": [{t: "Rowing",  r: "3x8", kg: 36}]
-        },
-        3: {
-            "Mardi":    [{t: "Rowing",  r: "3x8", kg: 36}],
-            "Vendredi": [{t: "Rowing",  r: "3x8", kg: 36}],
-            "Dimanche": [{t: "Rowing",  r: "3x8", kg: 38}]
-        },
-        4: {
-            "Mardi":    [{t: "Rowing",  r: "3x8", kg: 36}],
-            "Vendredi": [{t: "Rowing",  r: "3x8", kg: 38}],
-            "Dimanche": [{t: "Rowing",  r: "3x8", kg: 38}]
-        },
-        5: {
-            "Mardi":    [{t: "Rowing",  r: "3x8", kg: 28}],
-            "Vendredi": [{t: "Rowing",  r: "3x8", kg: 28}],
-            "Dimanche": [{t: "Rowing",  r: "3x8", kg: 28}]
-        }
-    };
+// ════════════════════════════════════════════════════════════════════════════
+//  ANALYSE D'UN PROGRAMME
+// ════════════════════════════════════════════════════════════════════════════
+function analyse(prog) {
+    const weeks = Array.isArray(prog.weeks) ? prog.weeks : [];
+    const nW = weeks.length;
+    const start = startOf(prog);
+    const t = today0();
+    const s = { nW, start, status: 'none' };
 
-    // ========================================================================
-    //  PROGRAMME TRACTION (tiré du CSV — lundi / jeudi / samedi)
-    //  Lest en kg, multiple de 1,25. Le lest évolue par semaine (pyramide).
-    // ========================================================================
-    const tracProgram = {
-        1: { days: ["Lundi","Jeudi","Samedi"], t: "Tractions", r: "Pyramide 1>7>1", lest: 1.25 },
-        2: { days: ["Lundi","Jeudi","Samedi"], t: "Tractions", r: "Pyramide 1>7>1", lest: 2.5 },
-        3: { days: ["Lundi","Jeudi","Samedi"], t: "Tractions", r: "Pyramide 1>7>1", lest: 3.75 },
-        4: { days: ["Lundi","Jeudi","Samedi"], t: "Tractions", r: "Pyramide 1>7>1", lest: 5 },
-        5: { days: ["Lundi","Jeudi","Samedi"], t: "Tractions", r: "Pyramide 1>5>1", lest: 0 }
-    };
-
-    // ========================================================================
-    //  PROGRAMME DM - Développé Militaire (lundi / jeudi)
-    //  % sur 1RM ref (45 kg) — multiple de 2,5
-    // ========================================================================
-    const dmProgram = {
-        1: {
-            "Lundi": [{t: "Développé Militaire", r: "1x3", p: 80}],
-            "Jeudi": [{t: "Développé Militaire", r: "1x3", p: 82}]
-        },
-        2: {
-            "Lundi": [{t: "Développé Militaire", r: "1x5", p: 70}],
-            "Jeudi": [{t: "Développé Militaire", r: "1x5", p: 75}]
-        },
-        3: {
-            "Lundi": [{t: "Développé Militaire", r: "1x3", p: 82}],
-            "Jeudi": [{t: "Développé Militaire", r: "1x3", p: 84}]
-        },
-        4: {
-            "Lundi": [{t: "Développé Militaire", r: "1x3", p: 92}],
-            "Jeudi": [{t: "Développé Militaire", r: "1x3", p: 95}]
-        },
-        5: {
-            "Lundi": [{t: "Développé Militaire", r: "3x5", p: 60}],
-            "Jeudi": [{t: "Développé Militaire", r: "3x5", p: 60}]
-        }
-    };
-
-    // ========================================================================
-    //  PROGRAMME COURSE (lundi / mardi / jeudi / samedi / dimanche)
-    //  Distances en km. Variante Camille : distances - 1 km sur sortie longue, idem sinon.
-    // ========================================================================
-    const courseProgram = {
-        1: {"Lundi":5, "Mardi":null, "Jeudi":5, "Samedi":10, "Dimanche":5},
-        2: {"Lundi":5, "Mardi":8,   "Jeudi":5, "Samedi":12, "Dimanche":5},
-        3: {"Lundi":5, "Mardi":10,  "Jeudi":5, "Samedi":15, "Dimanche":5},
-        4: {"Lundi":5, "Mardi":12,  "Jeudi":5, "Samedi":10, "Dimanche":5},
-        5: {"Lundi":3, "Mardi":null,"Jeudi":3, "Samedi":5,  "Dimanche":3}
-    };
-
-    // Variante Camille : sortie longue réduite, km de base inchangés (5 km reste accessible)
-    const courseProgramCamille = {
-        1: {"Lundi":3, "Mardi":null, "Jeudi":3, "Samedi":6, "Dimanche":3},
-        2: {"Lundi":3, "Mardi":5,    "Jeudi":3, "Samedi":7, "Dimanche":3},
-        3: {"Lundi":3, "Mardi":6,    "Jeudi":3, "Samedi":8, "Dimanche":3},
-        4: {"Lundi":3, "Mardi":7,    "Jeudi":3, "Samedi":6, "Dimanche":3},
-        5: {"Lundi":2, "Mardi":null, "Jeudi":2, "Samedi":3, "Dimanche":2}
-    };
-
-    // Abdos : oui mardi/vendredi sur toutes les semaines
-    const abdosDays = ["Mardi", "Vendredi"];
-
-    const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
-
-    // ========================================================================
-    //  CALCUL DES POIDS / ROUND
-    // ========================================================================
-    // Arrondi au multiple supérieur
-    function roundToStep(value, step) {
-        return Math.ceil(value / step) * step;
-    }
-
-    // Pour les objectifs évolutifs (bench cycle +2,5 par bloc de 5 semaines)
-    function getCycleBonus(startDate, targetDate) {
-        const diffDays = Math.floor((targetDate - startDate) / (1000*60*60*24));
-        const weekIndex = Math.floor(diffDays / 7);
-        return Math.floor(weekIndex / 5) * 2.5;
-    }
-
-    // ========================================================================
-    //  ASSEMBLAGE DES EXERCICES DU JOUR
-    // ========================================================================
-    function buildDaySessions(weekInCycle, dayName, isCamille, cycleBonus) {
-        const blocks = [];
-
-        // Bench goal qui sert de référence pour tout le verso
-        const benchGoal = (isCamille ? CAMILLE_GOAL : BASE_GOAL) + cycleBonus;
-
-        // Ratio dynamique Camille : recalculé à chaque cycle pour rester cohérent
-        // Cycle 0 : 37.5/120 = 0.3125 ; Cycle 1 : 40/122.5 = 0.3265 ; etc.
-        const camilleRatio = isCamille
-            ? (CAMILLE_GOAL + cycleBonus) / (BASE_GOAL + cycleBonus)
-            : 1;
-
-        // 1) BENCH
-        const benchDay = benchProgram[weekInCycle][dayName];
-        if (benchDay) {
-            const goal = benchGoal;
-            blocks.push({
-                type: "bench",
-                icon: "🏋️",
-                title: "Bench Press",
-                subtitle: `Objectif ${roundToStep(goal, 2.5)} kg`,
-                sets: benchDay.map(w => ({
-                    name: w.t,
-                    reps: `${w.r} à ${w.p}%`,
-                    weight: roundToStep(goal * w.p / 100, 2.5)
-                }))
-            });
-        }
-
-        // 2) SQUAT — 1RM ref évolue avec le cycle, ratio Camille appliqué
-        const squatDay = squatProgram[weekInCycle][dayName];
-        if (squatDay) {
-            const goal = (MAX_REF.squat + cycleBonus) * camilleRatio;
-            blocks.push({
-                type: "squat",
-                icon: "🦵",
-                title: "Squat",
-                subtitle: `Max ${roundToStep(goal, 2.5)} kg`,
-                sets: squatDay.map(w => ({
-                    name: w.t,
-                    reps: `${w.r} à ${w.p}%`,
-                    weight: roundToStep(goal * w.p / 100, 2.5)
-                }))
-            });
-        }
-
-        // 3) DM — règle CSV : "+2,5 kg tous les 2 blocs" (progression 2x plus lente)
-        const dmDay = dmProgram[weekInCycle][dayName];
-        if (dmDay) {
-            // Bonus DM = floor(cycleIndex / 2) * 2.5 — cycleIndex récupéré via cycleBonus / 2.5
-            const cycleIndex = cycleBonus / 2.5;
-            const dmBonus = Math.floor(cycleIndex / 2) * 2.5;
-            const goal = (MAX_REF.dm + dmBonus) * camilleRatio;
-            blocks.push({
-                type: "dm",
-                icon: "💪",
-                title: "Développé Militaire",
-                subtitle: `Max ${roundToStep(goal, 2.5)} kg`,
-                sets: dmDay.map(w => ({
-                    name: w.t,
-                    reps: `${w.r} à ${w.p}%`,
-                    weight: roundToStep(goal * w.p / 100, 2.5)
-                }))
-            });
-        }
-
-        // 4) ROWING — règle CSV : "+2 kg sur le 3x8 tous les 2 blocs"
-        const rowDay = rowingProgram[weekInCycle][dayName];
-        if (rowDay) {
-            const cycleIndex = cycleBonus / 2.5;
-            const rowBonus = Math.floor(cycleIndex / 2) * 2;
-            blocks.push({
-                type: "rowing",
-                icon: "🚣",
-                title: "Rowing",
-                subtitle: `Dos — tirage`,
-                sets: rowDay.map(w => ({
-                    name: w.t,
-                    reps: w.r,
-                    weight: roundToStep((w.kg + rowBonus) * camilleRatio, 2)
-                }))
-            });
-        }
-
-        // 5) TRACTION — règle CSV : "+1,25 kg de lest/bloc"
-        const trac = tracProgram[weekInCycle];
-        if (trac.days.includes(dayName)) {
-            const cycleIndex = cycleBonus / 2.5;
-            // Pour Camille : pas de lest jusqu'à ce qu'elle progresse — on commence à charger après quelques cycles
-            if (isCamille) {
-                // Camille : poids du corps les 4 premiers cycles, puis lest progressif (rythme adapté)
-                const camilleLest = cycleIndex >= 4 ? Math.floor((cycleIndex - 3) / 2) * 1.25 : 0;
-                blocks.push({
-                    type: "trac",
-                    icon: "🤸",
-                    title: "Tractions",
-                    subtitle: weekInCycle === 5 ? "Pyramide 1>3>1" : "Pyramide 1>5>1",
-                    single: {
-                        label: camilleLest > 0 ? "Lest" : "Poids du corps",
-                        value: camilleLest > 0 ? `${camilleLest} kg` : "0 kg"
-                    }
-                });
-            } else {
-                // Recto : lest de base + 1,25 kg par cycle (S5 reste 0 kg en deload)
-                const lest = (weekInCycle === 5) ? 0 : trac.lest + (cycleIndex * 1.25);
-                blocks.push({
-                    type: "trac",
-                    icon: "🤸",
-                    title: "Tractions",
-                    subtitle: trac.r,
-                    single: {
-                        label: "Lest",
-                        value: `${lest} kg`
-                    }
-                });
-            }
-        }
-
-        // 6) COURSE — règle CSV : "+5 km sur la sortie longue tous les 2 blocs"
-        const km = (isCamille ? courseProgramCamille : courseProgram)[weekInCycle][dayName];
-        if (km != null) {
-            const cycleIndex = cycleBonus / 2.5;
-            // Bonus appliqué uniquement à la sortie longue (≥ 8 km), pas au déload
-            const isLongRun = km >= 8;
-            const courseBonus = (isLongRun && weekInCycle !== 5) ? Math.floor(cycleIndex / 2) * (isCamille ? 2 : 5) : 0;
-            const finalKm = km + courseBonus;
-            blocks.push({
-                type: "course",
-                icon: "🏃",
-                title: "Course",
-                subtitle: "Allure 6:00 /km",
-                single: {
-                    label: finalKm >= 10 ? "Sortie longue" : "Footing",
-                    value: `${finalKm} km`
-                }
-            });
-        }
-
-        // 7) ABDOS
-        if (abdosDays.includes(dayName)) {
-            blocks.push({
-                type: "abdos",
-                icon: "🔥",
-                title: "Abdos",
-                subtitle: "Gainage + crunchs",
-                single: {
-                    label: "Programme",
-                    value: "Oui"
-                }
-            });
-        }
-
-        return blocks;
-    }
-
-    // ========================================================================
-    //  DONNÉES DU JOUR
-    // ========================================================================
-    function getWorkoutData(targetDate, isCamille = false) {
-        // Calcul du nombre de jours entre START_DATE et targetDate
-        // Utilise UTC pour éviter les sauts de DST (passage heure été/hiver = 23h ou 25h)
-        const startUTC  = Date.UTC(START_DATE.getFullYear(), START_DATE.getMonth(), START_DATE.getDate());
-        const targetUTC = Date.UTC(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
-        const diffDays = Math.round((targetUTC - startUTC) / (1000 * 60 * 60 * 24));
-
-        if (diffDays < 0) return null;
-
-        const currentWeekIndex = Math.floor(diffDays / 7);
-        const cycleIndex = Math.floor(currentWeekIndex / 5);
-        const weekInCycle = (currentWeekIndex % 5) + 1;
-
-        // +2,5 kg par cycle pour TOUT LE MONDE (recto et verso) — règle CSV "Bench/Squat +2,5 kg/bloc"
-        const cycleBonus = cycleIndex * 2.5;
-        const benchGoal  = (isCamille ? CAMILLE_GOAL : BASE_GOAL) + cycleBonus;
-
-        // Le JOUR de séance est décalé de DAY_SHIFT (jeudi→mardi…) ; la semaine et
-        // le deload restent calculés sur la date réelle (donc inchangés).
-        const shifted = new Date(targetDate);
-        shifted.setDate(shifted.getDate() + DAY_SHIFT);
-        const dayName = DAYS_FR[shifted.getDay()];
-        const blocks = buildDaySessions(weekInCycle, dayName, isCamille, cycleBonus);
-
-        return {
-            week: weekInCycle,
-            benchGoal,
-            dayName,
-            blocks,
-            isDeload: weekInCycle === 5
-        };
-    }
-
-    function findNextSession(startDate, isCamille) {
-        let next = new Date(startDate);
-        for (let i = 1; i <= 7; i++) {
-            next.setDate(next.getDate() + 1);
-            const data = getWorkoutData(next, isCamille);
-            if (data && data.blocks.length > 0) {
-                return next.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-            }
-        }
-        return null;
-    }
-
-    // ========================================================================
-    //  RENDU HTML
-    // ========================================================================
-    function buildBlockHTML(block) {
-        // Variante single-value (course, abdos, traction simple)
-        if (block.single) {
-            return `
-                <div class="ex-block type-${block.type}">
-                    <div class="ex-header">
-                        <div class="ex-icon ${block.type}">${block.icon}</div>
-                        <div>
-                            <div class="ex-title">${block.title}</div>
-                            <div class="ex-subtitle">${block.subtitle}</div>
-                        </div>
-                    </div>
-                    <div class="single-line">
-                        <span class="set-reps" style="font-size:13px;">${block.single.label}</span>
-                        <span class="value">${block.single.value}</span>
-                    </div>
-                </div>
-            `;
-        }
-
-        // Variante sets multiples (bench, squat, DM, rowing)
-        const rowsHtml = block.sets.map(s => `
-            <div class="set-row">
-                <div class="set-info">
-                    <span class="set-name">${s.name}</span>
-                    <span class="set-reps">${s.reps}</span>
-                </div>
-                <div class="set-weight">${s.weight} kg</div>
-            </div>
-        `).join('');
-
-        return `
-            <div class="ex-block type-${block.type}">
-                <div class="ex-header">
-                    <div class="ex-icon ${block.type}">${block.icon}</div>
-                    <div>
-                        <div class="ex-title">${block.title}</div>
-                        <div class="ex-subtitle">${block.subtitle}</div>
-                    </div>
-                </div>
-                <div class="set-list">${rowsHtml}</div>
-            </div>
-        `;
-    }
-
-    function buildCardHTML(data, isCamille) {
-        const goalDisplay = isCamille
-            ? `${data.benchGoal} kg`
-            : `${data.benchGoal} kg`;
-
-        const personaLabel = isCamille ? 'Programme Camille' : 'Objectif du cycle';
-
-        // Jour de repos complet
-        if (!data.blocks || data.blocks.length === 0) {
-            const next = findNextSession(selectedDate, isCamille);
-            return `
-                ${isCamille ? '<div class="persona-badge">👩 Camille</div>' : ''}
-                <div class="rest-state">
-                    <span class="rest-icon">🧘‍♂️</span>
-                    <div class="rest-title">Repos</div>
-                    <div class="rest-sub">Récupération active</div>
-                    ${next ? `<div class="next-session">Prochaine séance<br>${next}</div>` : ''}
-                </div>
-            `;
-        }
-
-        const deloadChip = data.isDeload ? '<span class="deload-chip">Deload</span>' : '';
-
-        let html = `
-            <div class="goal-info">
-                <div class="goal-text">
-                    ${isCamille ? '<div class="persona-badge">👩 Camille</div>' : ''}
-                    <div>Semaine <strong>${data.week}</strong>${deloadChip}</div>
-                    <div style="margin-top:2px;">${personaLabel}</div>
-                </div>
-                <div class="goal-val">${goalDisplay}</div>
-            </div>
-            <div class="workout-list">
-                ${data.blocks.map(buildBlockHTML).join('')}
-            </div>
-        `;
-        return html;
-    }
-
-    // ========================================================================
-    //  HELPERS DATE
-    // ========================================================================
-    function startOfDay(d) {
-        const x = new Date(d);
-        x.setHours(0, 0, 0, 0);
-        return x;
-    }
-
-    function isSameDay(a, b) {
-        return a.getFullYear() === b.getFullYear()
-            && a.getMonth() === b.getMonth()
-            && a.getDate() === b.getDate();
-    }
-
-    // Bornes navigables : mêmes limites que le calendrier
-    // (1er jour du mois -1, dernier jour du mois +12)
-    function getDateBounds() {
-        const today = startOfDay(new Date());
-        const minDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        const maxDate = new Date(today.getFullYear(), today.getMonth() + 13, 0);
-        return { minDate, maxDate };
-    }
-
-    // ========================================================================
-    //  ÉTAT GLOBAL
-    // ========================================================================
-    let selectedDate = startOfDay(new Date()); // Date affichée dans la carte
-
-    // ========================================================================
-    //  RENDU CARTE PRINCIPALE
-    // ========================================================================
-    function render() {
-        const dataRecto = getWorkoutData(selectedDate, false);
-        const dataVerso = getWorkoutData(selectedDate, true);
-
-        const app     = document.getElementById('app');
-        const appBack = document.getElementById('appBack');
-        const dayLabel = document.getElementById('day-label');
-        const today    = startOfDay(new Date());
-
-        // Label : "Aujourd'hui" si c'est aujourd'hui, sinon nom du jour
-        if (isSameDay(selectedDate, today)) {
-            dayLabel.textContent = "Aujourd'hui";
-        } else {
-            const diffDays = Math.round((selectedDate - today) / (1000*60*60*24));
-            if (diffDays === 1)       dayLabel.textContent = "Demain";
-            else if (diffDays === -1) dayLabel.textContent = "Hier";
-            else                      dayLabel.textContent = selectedDate.toLocaleDateString('fr-FR', { weekday: 'long' });
-        }
-
-        document.getElementById('display-date').textContent = selectedDate.toLocaleDateString('fr-FR', {
-            day: 'numeric', month: 'long'
-        });
-
-        app.innerHTML     = buildCardHTML(dataRecto, false);
-        appBack.innerHTML = buildCardHTML(dataVerso, true);
-    }
-
-    // ========================================================================
-    //  COULEURS PAR TYPE D'EXERCICE (palette unifiée carte ↔ calendrier)
-    // ========================================================================
-    const TYPE_COLORS = {
-        bench:  '#ff453a',   // Rouge
-        squat:  '#0a84ff',   // Bleu
-        rowing: '#30d158',   // Vert (dos)
-        trac:   '#30d158',   // Vert (dos)
-        dm:     '#ff9f0a',   // Rose
-        abdos:  '#bf5af2',   // Violet
-        course: '#ffffff'    // Blanc
-    };
-
-    // Ordre de priorité d'affichage dans la pastille (push → pull → leg → core → cardio)
-    const TYPE_ORDER = ['bench', 'dm', 'squat', 'rowing', 'trac', 'abdos', 'course'];
-
-    // Regroupe les exercices d'un jour en couleurs uniques (rowing + trac = 1 seule pastille verte)
-    function getDayColorKeys(types) {
-        const groups = {
-            push:   ['bench', 'dm'],          // Rouge & Rose mais on les garde distincts
-            back:   ['rowing', 'trac'],       // Tous les deux verts → 1 seule pastille
-        };
-        // On ne fusionne que les types qui partagent EXACTEMENT la même couleur
-        const seenColors = new Set();
-        const keys = [];
-        TYPE_ORDER.forEach(t => {
-            if (!types.includes(t)) return;
-            const c = TYPE_COLORS[t];
-            if (seenColors.has(c)) return;
-            seenColors.add(c);
-            keys.push(t);
-        });
-        return keys;
-    }
-
-    // ========================================================================
-    //  CONSTRUCTION DU CALENDRIER
-    // ========================================================================
-    const MONTHS_FR_SHORT = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
-    const WEEKDAYS_FR_SHORT = ['L','M','M','J','V','S','D']; // Semaine commence lundi
-
-    function buildCalendar() {
-        const today = startOfDay(new Date());
-        const { minDate, maxDate } = getDateBounds();
-
-        // Générer la liste des mois à afficher (du minDate au maxDate)
-        const months = [];
-        let cursor = new Date(minDate);
-        while (cursor <= maxDate) {
-            months.push({
-                year: cursor.getFullYear(),
-                month: cursor.getMonth()
-            });
-            cursor.setMonth(cursor.getMonth() + 1);
-        }
-
-        // Générer les pills de mois (en haut)
-        const monthSelector = document.getElementById('monthSelector');
-        monthSelector.innerHTML = months.map((m, i) => {
-            const isCurrent = (m.year === today.getFullYear() && m.month === today.getMonth());
-            const label = MONTHS_FR_SHORT[m.month];
-            const yearTag = (m.year !== today.getFullYear()) ? ` ${String(m.year).slice(2)}` : '';
-            return `<div class="month-pill ${isCurrent ? 'active' : ''}" data-month-index="${i}">${label}${yearTag}</div>`;
-        }).join('');
-
-        // Générer les blocs mensuels (scrollables)
-        const monthsScroll = document.getElementById('monthsScroll');
-        monthsScroll.innerHTML = months.map((m, i) => buildMonthBlockHTML(m, i, today, minDate, maxDate)).join('');
-
-        // Listeners : pill click → scroll vers le mois
-        monthSelector.querySelectorAll('.month-pill').forEach(pill => {
-            pill.addEventListener('click', () => {
-                const idx = parseInt(pill.dataset.monthIndex);
-                const block = monthsScroll.querySelector(`.month-block[data-month-index="${idx}"]`);
-                if (block) {
-                    monthsScroll.scrollTo({
-                        top: block.offsetTop - 4,
-                        behavior: 'smooth'
-                    });
-                }
+    // Charge moyenne
+    let sessions = 0, exos = 0, sets = 0;
+    const mix = {}, types = { muscu: 0, run: 0, hyrox: 0, cardio: 0 };
+    const names = {};
+    weeks.forEach(w => {
+        Object.values(w.days || {}).forEach(day => {
+            const items = flatItems(day);
+            if (items.length) sessions++;
+            items.forEach(it => {
+                exos++;
+                const n = setsOf(it); sets += n;
+                if (types[it.cardType] !== undefined) types[it.cardType]++;
+                const key = MUSCLES[(it.color || '').toLowerCase()] ? (it.color || '').toLowerCase() : 'autre';
+                mix[key] = (mix[key] || 0) + n;
+                const id = it.id || it.runId || it.hyroxId || it.cardioId;
+                if (id && it.name) names[id] = it.name;
             });
         });
-
-        // Listeners : day click → sélectionner et fermer
-        monthsScroll.querySelectorAll('.day-cell:not(.empty):not(.out-of-range)').forEach(cell => {
-            cell.addEventListener('click', () => {
-                const dateStr = cell.dataset.date;
-                if (dateStr) {
-                    // Parser en heure locale (et non UTC) pour éviter tout décalage
-                    const [y, m, d] = dateStr.split('-').map(Number);
-                    selectedDate = new Date(y, m - 1, d);
-                    closeCalendar();
-                    render();
-                }
-            });
-        });
-
-        // Sync de la pill active selon le scroll
-        let scrollTimeout;
-        monthsScroll.addEventListener('scroll', () => {
-            clearTimeout(scrollTimeout);
-            scrollTimeout = setTimeout(() => {
-                const blocks = monthsScroll.querySelectorAll('.month-block');
-                let activeIdx = 0;
-                const scrollMid = monthsScroll.scrollTop + monthsScroll.clientHeight / 3;
-                blocks.forEach(b => {
-                    if (b.offsetTop <= scrollMid) {
-                        activeIdx = parseInt(b.dataset.monthIndex);
-                    }
-                });
-                monthSelector.querySelectorAll('.month-pill').forEach(p => {
-                    p.classList.toggle('active', parseInt(p.dataset.monthIndex) === activeIdx);
-                });
-                // Centrer la pill active
-                const activePill = monthSelector.querySelector('.month-pill.active');
-                if (activePill) {
-                    const pillRect = activePill.getBoundingClientRect();
-                    const selRect = monthSelector.getBoundingClientRect();
-                    if (pillRect.left < selRect.left + 20 || pillRect.right > selRect.right - 20) {
-                        activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-                    }
-                }
-            }, 80);
-        });
-    }
-
-    function buildMonthBlockHTML(monthInfo, idx, today, minDate, maxDate) {
-        const { year, month } = monthInfo;
-        const firstDay = new Date(year, month, 1);
-        const lastDay = new Date(year, month + 1, 0);
-        const numDays = lastDay.getDate();
-
-        // Lundi = 0 dans notre grille (offset)
-        const firstWeekday = (firstDay.getDay() + 6) % 7;
-
-        let cells = '';
-        // Cellules vides avant le 1er
-        for (let i = 0; i < firstWeekday; i++) {
-            cells += `<div class="day-cell empty"></div>`;
-        }
-
-        // Jours du mois
-        for (let d = 1; d <= numDays; d++) {
-            const date = new Date(year, month, d);
-            const isToday = isSameDay(date, today);
-            const isSelected = isSameDay(date, selectedDate);
-            const isOutOfRange = date < minDate || date > maxDate;
-            const isPast = date < today && !isToday;
-
-            // Récupère les exercices du jour pour la pastille (recto uniquement)
-            const data = getWorkoutData(date, false);
-            const types = (data && data.blocks) ? data.blocks.map(b => b.type) : [];
-            const isRest = types.length === 0;
-            const isDeload = data && data.isDeload;
-
-            // Construire les pastilles (1 par couleur unique du jour)
-            const colorKeys = getDayColorKeys(types);
-            const dotsHTML = colorKeys.map(t =>
-                `<div class="day-dot dot-${t}" style="background:${TYPE_COLORS[t]}"></div>`
-            ).join('');
-
-            const classes = [
-                'day-cell',
-                isToday ? 'today' : '',
-                isSelected ? 'selected' : '',
-                isOutOfRange ? 'out-of-range' : '',
-                isRest ? 'rest' : '',
-                isPast ? 'past' : '',
-                isDeload ? 'deload' : ''
-            ].filter(Boolean).join(' ');
-
-            const dateISO = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-
-            cells += `
-                <div class="${classes}" data-date="${dateISO}">
-                    <div class="day-num">${d}</div>
-                    <div class="day-dots">${dotsHTML}</div>
-                </div>
-            `;
-        }
-
-        const monthName = firstDay.toLocaleDateString('fr-FR', { month: 'long' });
-        const yearTag = (year !== today.getFullYear()) ? `<span class="year-tag">${year}</span>` : '';
-
-        const weekdayHeader = WEEKDAYS_FR_SHORT.map(d => `<div class="weekday-cell">${d}</div>`).join('');
-
-        return `
-            <div class="month-block" data-month-index="${idx}">
-                <div class="month-title">${monthName}${yearTag}</div>
-                <div class="weekday-row">${weekdayHeader}</div>
-                <div class="day-grid">${cells}</div>
-            </div>
-        `;
-    }
-
-    // ========================================================================
-    //  TOGGLE CALENDRIER
-    // ========================================================================
-    const stage = document.getElementById('stage');
-    const headerDate = document.getElementById('headerDate');
-    const flipHint = document.getElementById('flipHint');
-
-    function openCalendar() {
-        buildCalendar();
-        stage.classList.add('cal-mode');
-        headerDate.classList.add('cal-open');
-        if (flipHint) {
-            flipHint.style.opacity = '0';
-            flipHint.style.pointerEvents = 'none';
-        }
-
-        // Scroll vers le mois courant
-        requestAnimationFrame(() => {
-            const monthsScroll = document.getElementById('monthsScroll');
-            const todayMonthIdx = 1; // Index 1 = mois courant (puisque minDate = mois -1)
-            const block = monthsScroll.querySelector(`.month-block[data-month-index="${todayMonthIdx}"]`);
-            if (block) monthsScroll.scrollTop = block.offsetTop - 4;
-        });
-    }
-
-    function closeCalendar() {
-        stage.classList.remove('cal-mode');
-        headerDate.classList.remove('cal-open');
-        if (flipHint) {
-            flipHint.style.opacity = '';
-            flipHint.style.pointerEvents = '';
-        }
-    }
-
-    function toggleCalendar() {
-        if (stage.classList.contains('cal-mode')) closeCalendar();
-        else openCalendar();
-    }
-
-    headerDate.addEventListener('click', toggleCalendar);
-
-    // ========================================================================
-    //  INIT
-    // ========================================================================
-    render();
-
-    // Flip au clic (carte uniquement, pas en mode calendrier)
-    const flipContainer = document.getElementById('flipContainer');
-    flipContainer.addEventListener('click', () => {
-        if (stage.classList.contains('cal-mode')) return;
-        if (flipContainer.dataset.swiped === '1') {
-            // Le clic provient de la fin d'un swipe → on annule le flip
-            flipContainer.dataset.swiped = '';
-            return;
-        }
-        flipContainer.classList.toggle('flipped');
     });
+    s.sessionsPerWeek = nW ? sessions / nW : 0;
+    s.exosPerSession = sessions ? exos / sessions : 0;
+    s.setsPerWeek = nW ? sets / nW : 0;
+    s.mix = Object.entries(mix).sort((a, b) => b[1] - a[1]);
+    s.mixTotal = sets;
+    s.types = types;
+    s.deloads = weeks.map((w, i) => w.deload ? i : -1).filter(i => i >= 0);
+    s.maxes = Object.entries(prog.maxTargets || {}).filter(([, v]) => v).map(([id, v]) => ({ name: names[id] || id, v })).sort((a, b) => b.v - a.v);
+    s.exported = prog.exportDate ? new Date(prog.exportDate) : null;
 
-    // ========================================================================
-    //  SWIPE GAUCHE/DROITE → JOUR PRÉCÉDENT/SUIVANT
-    //  Mêmes bornes que le calendrier (getDateBounds)
-    // ========================================================================
-    (function setupSwipe() {
-        let startX = 0, startY = 0;
-        let currentX = 0;
-        let dragging = false;
-        let decided = false;       // Direction (horizontal vs vertical) verrouillée
-        let isHorizontal = false;
-        const SWIPE_THRESHOLD = 60;        // px : distance min pour valider un swipe
-        const VELOCITY_THRESHOLD = 0.4;    // px/ms : vitesse min pour valider un flick
-        let startTime = 0;
+    if (!start || !nW) return s;
+    const diff = daysBetween(start, t);
+    if (diff < 0) {
+        s.status = 'next'; s.daysToStart = -diff;
+        s.weekIdx = -1; s.cycle = 0; s.weeksElapsed = 0;
+        return s;
+    }
+    // Comme view.html : le programme boucle (un cycle = nW semaines).
+    s.status = 'run';
+    s.weeksElapsed = Math.floor(diff / 7);
+    s.daysElapsed = diff;
+    s.weekIdx = s.weeksElapsed % nW;
+    s.cycle = Math.floor(s.weeksElapsed / nW) + 1;
+    s.dayInWeek = diff % 7;                       // 0..6 dans la semaine du programme
+    s.cyclePct = ((s.weekIdx * 7 + s.dayInWeek + 1) / (nW * 7)) * 100;
+    const cycleEnd = new Date(start); cycleEnd.setDate(cycleEnd.getDate() + s.cycle * nW * 7);
+    s.cycleEnd = cycleEnd;
+    const cur = weeks[s.weekIdx] || {};
+    s.isDeload = !!cur.deload;
+    const todayItems = flatItems((cur.days || {})[DAYS_FR[t.getDay()]]);
+    s.todayCount = todayItems.length;
+    s.todaySets = todayItems.reduce((a, it) => a + setsOf(it), 0);
+    s.todayNames = todayItems.map(it => it.name).filter(Boolean);
+    // Séances restantes cette semaine (aujourd'hui inclus)
+    let left = 0;
+    for (let k = s.dayInWeek; k < 7; k++) {
+        const d = new Date(t); d.setDate(d.getDate() + (k - s.dayInWeek));
+        if (flatItems((cur.days || {})[DAYS_FR[d.getDay()]]).length) left++;
+    }
+    s.sessionsLeft = left;
+    // Prochain deload
+    const nd = s.deloads.find(i => i > s.weekIdx);
+    s.nextDeload = s.isDeload ? 0 : nd !== undefined ? nd - s.weekIdx : (s.deloads.length ? nW - s.weekIdx + s.deloads[0] : null);
+    return s;
+}
 
-        function canGoPrev() {
-            const { minDate } = getDateBounds();
-            const prev = new Date(selectedDate);
-            prev.setDate(prev.getDate() - 1);
-            return prev >= minDate;
+// ════════════════════════════════════════════════════════════════════════════
+//  CHARGEMENT
+// ════════════════════════════════════════════════════════════════════════════
+async function load() {
+    const rowsEl = document.getElementById('rows');
+    rowsEl.innerHTML = '<div class="empty">Chargement des programmes…</div>';
+    document.getElementById('foot').textContent = '';
+    try {
+        const r = await fetch(`https://api.github.com/repos/${REPO}/contents/`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status === 403 ? 'Limite GitHub atteinte (60 lectures / heure). Réessaie un peu plus tard.' : `Dépôt introuvable (${r.status}).`);
+        const list = await r.json();
+        const files = list.filter(f => f.type === 'file' && /\.json$/i.test(f.name) && !IGNORE.includes(f.name.toLowerCase()));
+        plans = await Promise.all(files.map(async f => {
+            const p = { file: f.name, name: f.name.replace(/\.json$/i, '') };
+            try {
+                const res = await fetch(f.download_url, { cache: 'no-store' });
+                const data = await res.json();
+                if (!data || !Array.isArray(data.weeks)) return null; // pas un programme
+                p.data = data; p.stats = analyse(data);
+            } catch (e) { p.error = 'Fichier illisible'; }
+            return p;
+        }));
+        plans = plans.filter(Boolean);
+        document.getElementById('foot').textContent = `Source : github.com/${REPO} · ${plural(plans.length, 'programme')} · mis à jour à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (e) {
+        plans = [];
+        rowsEl.innerHTML = `<div class="empty">${esc(e.message || 'Impossible de lire la liste des programmes.')}</div>`;
+        renderKpis();
+        return;
+    }
+    render();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  RENDU
+// ════════════════════════════════════════════════════════════════════════════
+const ORDER = { run: 0, next: 1, none: 2, err: 3 };
+function statusOf(p) { return p.error ? 'err' : p.stats.status; }
+
+function renderKpis() {
+    const ok = plans.filter(p => !p.error);
+    const run = ok.filter(p => p.stats.status === 'run');
+    const next = ok.filter(p => p.stats.status === 'next');
+    document.getElementById('kpis').innerHTML = [
+        ['Programmes', plans.length],
+        ['En cours', run.length],
+    ].map(([l, v]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div></div>`).join('');
+}
+
+function statusChip(p) {
+    if (p.error) return '<span class="chip st-err"><i></i>Erreur</span>';
+    const s = p.stats;
+    if (s.status === 'run') return `<span class="chip st-run"><i></i>En cours${s.cycle > 1 ? ` · bloc ${s.cycle}` : ''}</span>`;
+    if (s.status === 'next') return `<span class="chip st-next"><i></i>Dans ${plural(s.daysToStart, 'jour')}</span>`;
+    return '<span class="chip st-none"><i></i>Sans date</span>';
+}
+
+function progressCell(p) {
+    if (p.error) return '<div class="sub">—</div>';
+    const s = p.stats;
+    if (s.status === 'run') {
+        return `<div class="prog-top"><div><span class="num">Sem. ${s.weekIdx + 1}</span><span style="color:var(--text-dim)"> / ${s.nW}</span>${s.isDeload ? ' <span class="chip st-next" style="padding:2px 7px;font-size:10px">Deload</span>' : ''}</div><small>${plural(s.weeksElapsed, 'semaine')} écoulée${s.weeksElapsed > 1 ? 's' : ''}</small></div>
+            <div class="bar"><div style="width:${s.cyclePct.toFixed(1)}%;background:var(--accent)"></div></div>`;
+    }
+    if (s.status === 'next') {
+        return `<div class="prog-top"><div><span class="num">${s.nW}</span><span style="color:var(--text-dim)"> sem.</span></div><small>début le ${fmtDate(s.start)}</small></div><div class="bar"></div>`;
+    }
+    return `<div class="prog-top"><div><span class="num">${s.nW}</span><span style="color:var(--text-dim)"> sem.</span></div><small>pas de date de début</small></div><div class="bar"></div>`;
+}
+
+function todayCell(p) {
+    if (p.error || p.stats.status !== 'run') return '<div class="today" style="color:var(--text-faint)">—</div>';
+    const s = p.stats;
+    if (!s.todayCount) return `<div class="today" style="color:var(--text-dim)">Repos<small>${plural(s.sessionsLeft, 'séance')} restante${s.sessionsLeft > 1 ? 's' : ''} cette sem.</small></div>`;
+    return `<div class="today"><b class="num">${plural(s.todayCount, 'exo')}</b> · ${plural(s.todaySets, 'série')}<small>${esc(s.todayNames.slice(0, 2).join(', '))}${s.todayNames.length > 2 ? '…' : ''}</small></div>`;
+}
+
+function mixCell(p) {
+    if (p.error || !p.stats.mixTotal) return '<div class="sub">—</div>';
+    const s = p.stats;
+    const seg = s.mix.map(([c, n]) => `<div style="width:${(n / s.mixTotal * 100).toFixed(2)}%;background:${c === 'autre' ? 'var(--text-faint)' : c}" title="${MUSCLES[c] || 'Autre'} : ${n}"></div>`).join('');
+    const leg = s.mix.slice(0, 3).map(([c, n]) => `<span><span class="dot" style="background:${c === 'autre' ? 'var(--text-faint)' : c}"></span>${MUSCLES[c] || 'Autre'} ${Math.round(n / s.mixTotal * 100)}%</span>`).join('');
+    return `<div class="mix">${seg}</div><div class="mix-legend">${leg}</div>`;
+}
+
+const ICON_COPY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const ICON_OK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICON_EDIT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_OPEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>';
+
+function detail(p) {
+    if (p.error) return `<div class="notes">${esc(p.error)}</div>`;
+    const s = p.stats, d = p.data;
+    const kv = [];
+    if (s.start) kv.push(['Début', fmtDate(s.start)]);
+    if (s.status === 'run') {
+        kv.push(['Semaines écoulées', `${s.weeksElapsed} (${plural(s.daysElapsed, 'jour')})`]);
+        kv.push(['Bloc en cours', `${s.cycle} · fin le ${fmtDate(new Date(s.cycleEnd.getTime() - 864e5))}`]);
+        if (s.nextDeload !== null) kv.push(['Prochain deload', s.nextDeload === 0 ? 'cette semaine' : `dans ${plural(s.nextDeload, 'semaine')}`]);
+    }
+    kv.push(['Durée d’un bloc', plural(s.nW, 'semaine') + (s.deloads.length ? ` dont ${s.deloads.length} deload` : '')]);
+    kv.push(['Séances / semaine', s.sessionsPerWeek.toFixed(1).replace('.', ',')]);
+    kv.push(['Exos / séance', s.exosPerSession.toFixed(1).replace('.', ',')]);
+    if (s.exported) kv.push(['Exporté le', fmtDate(s.exported)]);
+
+    const maxHTML = s.maxes.length
+        ? s.maxes.map(m => `<div class="kv"><span>${esc(m.name)}</span><b class="num">${String(m.v).replace('.', ',')} kg</b></div>`).join('')
+        : '<div class="notes" style="margin:0">Aucun objectif 1RM.</div>';
+
+    return `<div class="dgrid">
+        <div class="box"><h4>Chiffres clés</h4>
+            <div class="kv-grid">${kv.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+        </div>
+        <div class="box"><h4>Objectifs 1RM</h4>${maxHTML}</div>
+    </div>`;
+}
+
+function render() {
+    renderKpis();
+    const q = query.trim().toLowerCase();
+    const list = plans
+        .filter(p => filter === 'all' || statusOf(p) === filter)
+        .filter(p => !q || p.name.toLowerCase().includes(q) || (p.data && String(p.data.programName || '').toLowerCase().includes(q)))
+        .sort((a, b) => (ORDER[statusOf(a)] - ORDER[statusOf(b)])
+            || ((a.stats?.daysToStart ?? 0) - (b.stats?.daysToStart ?? 0))
+            || a.name.localeCompare(b.name, 'fr'));
+    const rowsEl = document.getElementById('rows');
+    if (!list.length) { rowsEl.innerHTML = `<div class="empty">${plans.length ? 'Aucun programme ne correspond.' : 'Aucun programme dans le dépôt.'}</div>`; return; }
+    rowsEl.innerHTML = list.map(p => {
+        const sub = p.data && p.data.programName && p.data.programName !== p.name ? esc(p.data.programName) : (p.stats && p.stats.start ? `Depuis le ${fmtDate(p.stats.start)}` : '');
+        return `<div class="item${openSet.has(p.file) ? ' open' : ''}" data-file="${esc(p.file)}">
+            <div class="row">
+                <div class="c-name"><div class="name"><span class="chev">▶</span><span>${esc(p.name)}</span></div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>
+                <div class="c-status">${statusChip(p)}</div>
+                <div class="c-prog">${progressCell(p)}</div>
+                <div class="c-today">${todayCell(p)}</div>
+                <div class="c-mix">${mixCell(p)}</div>
+                <div class="c-acts acts">
+                    <a class="icon-btn" href="#view=${encodeURIComponent(p.file)}" title="Ouvrir dans la vue client" data-stop>${ICON_OPEN}</a>
+                    ${p.data ? `<button class="icon-btn" data-edit="${esc(p.file)}" title="Éditer dans l'éditeur">${ICON_EDIT}</button>` : ''}
+                    <button class="icon-btn" data-copy="${esc(p.file)}" title="Copier le lien">${ICON_COPY}</button>
+                </div>
+            </div>
+            <div class="detail">${openSet.has(p.file) ? detail(p) : ''}</div>
+        </div>`;
+    }).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  COPIE DU LIEN
+// ════════════════════════════════════════════════════════════════════════════
+async function copyText(text) {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+    // Secours (http, anciens Safari)
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); return ok;
+}
+let toastT;
+function toast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+document.getElementById('rows').addEventListener('click', async e => {
+    const copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) {
+        e.stopPropagation();
+        const file = copyBtn.getAttribute('data-copy');
+        const ok = await copyText(linkFor(file));
+        if (ok) {
+            const isIcon = copyBtn.classList.contains('icon-btn');
+            const prev = copyBtn.innerHTML;
+            copyBtn.classList.add('ok'); copyBtn.innerHTML = isIcon ? ICON_OK : `${ICON_OK}<span>Copié</span>`;
+            setTimeout(() => { copyBtn.classList.remove('ok'); copyBtn.innerHTML = prev; }, 1500);
+            toast(`Lien copié · ${file.replace(/\.json$/i, '')}`);
+        } else {
+            prompt('Copie ce lien :', linkFor(file));
         }
+        return;
+    }
+    const editBtn = e.target.closest('[data-edit]');
+    if (editBtn) { e.stopPropagation(); editProgram(editBtn.getAttribute('data-edit')); return; }
+    if (e.target.closest('[data-stop]')) return;
+    const row = e.target.closest('.row');
+    if (!row) return;
+    const item = row.parentElement, file = item.getAttribute('data-file');
+    if (openSet.has(file)) { openSet.delete(file); item.classList.remove('open'); }
+    else {
+        openSet.add(file); item.classList.add('open');
+        const p = plans.find(x => x.file === file);
+        item.querySelector('.detail').innerHTML = detail(p);
+    }
+});
 
-        function canGoNext() {
-            const { maxDate } = getDateBounds();
-            const next = new Date(selectedDate);
-            next.setDate(next.getDate() + 1);
-            return next <= maxDate;
+document.getElementById('filters').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+});
+document.getElementById('search').addEventListener('input', e => { query = e.target.value; render(); });
+document.getElementById('refresh').addEventListener('click', load);
+
+// ════════════════════════════════════════════════════════════════════════════
+//  NAVIGATION : Dashboard / Vue client / Éditeur dans la même page.
+//  La vue et l'éditeur sont chargés dans des iframes (une seule fois, puis gardés
+//  en mémoire : on retrouve l'éditeur tel qu'on l'a laissé).
+//  Adresses : #dashboard, #view, #view=fichier.json, #editor
+// ════════════════════════════════════════════════════════════════════════════
+const framesEl = document.getElementById('frames');
+let viewFile = null; // programme publié affiché dans la vue (sinon : celui de l'éditeur)
+
+function frame(id, src) {
+    let f = document.getElementById(id);
+    if (!f) {
+        f = document.createElement('iframe');
+        f.id = id; f.title = id === 'f-view' ? 'Vue client' : 'Éditeur';
+        f.setAttribute('allow', 'clipboard-write; web-share');
+        framesEl.appendChild(f);
+    }
+    if (src && f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
+    return f;
+}
+
+function showTab(tab, opts = {}) {
+    document.querySelectorAll('.tab').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
+    document.body.classList.toggle('app', tab !== 'dashboard');
+    document.title = tab === 'view' ? '2MAN1PUMP · Vue client' : tab === 'editor' ? '2MAN1PUMP · Éditeur' : '2MAN1PUMP';
+    framesEl.querySelectorAll('iframe').forEach(f => f.classList.remove('on'));
+    framesEl.classList.remove('has-bar');
+    if (tab === 'view') {
+        if (opts.file !== undefined) viewFile = opts.file;
+        const src = viewFile ? linkFor(viewFile) : 'view.html';
+        const f = frame('f-view', src);
+        if (opts.reload && !viewFile) { f.src = 'view.html'; }
+        f.classList.add('on');
+        if (viewFile) {
+            framesEl.classList.add('has-bar');
+            document.getElementById('fbar-name').textContent = viewFile.replace(/\.json$/i, '');
+            document.getElementById('fbar-full').href = linkFor(viewFile);
         }
+    } else if (tab === 'editor') {
+        frame('f-editor', 'editor.html').classList.add('on');
+    }
+    measure();
+}
 
-        function navigateDay(direction) {
-            // direction: -1 = jour précédent, +1 = jour suivant
-            if (direction === -1 && !canGoPrev()) return false;
-            if (direction === +1 && !canGoNext()) return false;
+function route() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h.startsWith('view=')) showTab('view', { file: h.slice(5) || null });
+    else if (h === 'view') showTab('view');
+    else if (h === 'editor') showTab('editor');
+    else showTab('dashboard');
+}
+window.addEventListener('hashchange', route);
 
-            const newDate = new Date(selectedDate);
-            newDate.setDate(newDate.getDate() + direction);
-            selectedDate = newDate;
-
-            // Animation : la carte sort, on rerend, puis elle entre depuis l'autre côté
-            const outClass = direction === +1 ? 'swipe-out-left' : 'swipe-out-right';
-            const inClass  = direction === +1 ? 'swipe-in-left'  : 'swipe-in-right';
-
-            flipContainer.classList.add('swipe-anim', outClass);
-
-            setTimeout(() => {
-                render();
-                // Replace : on enlève la sortie et on met l'entrée (sans animation)
-                flipContainer.classList.remove('swipe-anim', outClass);
-                flipContainer.classList.add(inClass);
-
-                // Frame suivante : on déclenche l'animation d'entrée
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        flipContainer.classList.add('swipe-anim');
-                        flipContainer.classList.remove(inClass);
-
-                        setTimeout(() => {
-                            flipContainer.classList.remove('swipe-anim');
-                        }, 300);
-                    });
-                });
-            }, 280);
-
+// Bouton « Éditer » : ouvre l'onglet Éditeur et y charge le programme de la ligne.
+async function editProgram(file) {
+    const p = plans.find(x => x.file === file);
+    if (!p || !p.data) return;
+    const existing = document.getElementById('f-editor');
+    if (existing) {
+        try {
+            const w = existing.contentWindow;
+            const hasContent = w.document.querySelector('#weekTable .placed-exo, #weekTable .circuit-box');
+            if (hasContent && !confirm(`Remplacer le programme ouvert dans l'éditeur par « ${p.name} » ?`)) return;
+        } catch (e) {}
+    }
+    if (location.hash !== '#editor') history.pushState(null, '', '#editor');
+    showTab('editor');
+    const f = document.getElementById('f-editor');
+    const data = JSON.parse(JSON.stringify(p.data));
+    const run = () => {
+        const w = f.contentWindow;
+        if (w && typeof w.loadProgramFromData === 'function' && w.document.readyState === 'complete') {
+            w.loadProgramFromData(data, p.name).then(() => toast(`${p.name} chargé dans l'éditeur`));
             return true;
         }
+        return false;
+    };
+    if (!run()) {
+        const t0 = Date.now();
+        const iv = setInterval(() => { if (run() || Date.now() - t0 > 15000) clearInterval(iv); }, 150);
+    }
+}
 
-        // Petit feedback : si on tente d'aller au-delà des bornes, on fait un rebond
-        function bounceBack(direction) {
-            // direction: -1 = utilisateur a swipé vers la droite (jour précédent) hors limite
-            //            +1 = swipé vers la gauche (jour suivant) hors limite
-            const offset = direction === +1 ? -30 : 30;
-            flipContainer.style.transition = 'transform 0.15s ease-out';
-            flipContainer.style.transform = `translateX(${offset}px)`;
-            setTimeout(() => {
-                flipContainer.style.transition = 'transform 0.25s cubic-bezier(0.33, 1, 0.68, 1)';
-                flipContainer.style.transform = '';
-                setTimeout(() => {
-                    flipContainer.style.transition = '';
-                }, 250);
-            }, 150);
-        }
+// Appelée par l'éditeur (bouton « vue client ») : affiche son programme dans l'onglet Vue.
+window.openClientViewTab = function () {
+    viewFile = null;
+    if (location.hash !== '#view') history.pushState(null, '', '#view');
+    showTab('view', { file: null, reload: true });
+};
 
-        function onStart(e) {
-            if (stage.classList.contains('cal-mode')) return;
-            const t = e.touches ? e.touches[0] : e;
-            startX = t.clientX;
-            startY = t.clientY;
-            currentX = 0;
-            dragging = true;
-            decided = false;
-            isHorizontal = false;
-            startTime = Date.now();
-        }
+document.getElementById('fbar-close').addEventListener('click', () => { location.hash = 'view'; viewFile = null; showTab('view', { file: null }); });
 
-        function onMove(e) {
-            if (!dragging) return;
-            if (stage.classList.contains('cal-mode')) return;
-            const t = e.touches ? e.touches[0] : e;
-            const dx = t.clientX - startX;
-            const dy = t.clientY - startY;
+// Hauteurs réelles de la barre du haut et de la barre du bas (téléphone)
+function measure() {
+    const nav = document.querySelector('.nav'), tabs = document.querySelector('.tabs');
+    document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px');
+    document.documentElement.style.setProperty('--tab-h', tabs.offsetHeight + 'px');
+}
+window.addEventListener('resize', measure);
 
-            // Décide la direction au premier mouvement significatif
-            if (!decided) {
-                if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-                    isHorizontal = Math.abs(dx) > Math.abs(dy);
-                    decided = true;
-                }
-            }
-
-            if (decided && isHorizontal) {
-                if (e.cancelable) e.preventDefault(); // bloque le scroll vertical
-                currentX = dx;
-                // Suivi visuel du doigt avec une légère résistance aux bornes
-                let translate = dx;
-                if ((dx < 0 && !canGoNext()) || (dx > 0 && !canGoPrev())) {
-                    translate = dx * 0.3; // résistance "rubber band"
-                }
-                flipContainer.style.transform = `translateX(${translate}px)`;
-                flipContainer.style.transition = 'none';
-            }
-        }
-
-        function onEnd() {
-            if (!dragging) return;
-            dragging = false;
-
-            if (!decided || !isHorizontal) {
-                flipContainer.style.transform = '';
-                flipContainer.style.transition = '';
-                return;
-            }
-
-            const dx = currentX;
-            const dt = Math.max(1, Date.now() - startTime);
-            const velocity = Math.abs(dx) / dt;
-
-            // Reset des styles inline avant l'animation contrôlée par classes
-            flipContainer.style.transform = '';
-            flipContainer.style.transition = '';
-
-            const direction = dx < 0 ? +1 : -1; // gauche = jour suivant, droite = jour précédent
-            const passedThreshold = Math.abs(dx) > SWIPE_THRESHOLD || velocity > VELOCITY_THRESHOLD;
-
-            if (passedThreshold) {
-                const success = navigateDay(direction);
-                if (success) {
-                    // Marquer pour empêcher le clic résiduel de déclencher le flip
-                    flipContainer.dataset.swiped = '1';
-                    setTimeout(() => { flipContainer.dataset.swiped = ''; }, 400);
-                } else {
-                    bounceBack(direction);
-                }
-            }
-        }
-
-        // Touch
-        flipContainer.addEventListener('touchstart', onStart, { passive: true });
-        flipContainer.addEventListener('touchmove', onMove, { passive: false });
-        flipContainer.addEventListener('touchend', onEnd);
-        flipContainer.addEventListener('touchcancel', onEnd);
-
-        // Souris (desktop)
-        flipContainer.addEventListener('mousedown', onStart);
-        window.addEventListener('mousemove', (e) => { if (dragging) onMove(e); });
-        window.addEventListener('mouseup', onEnd);
-    })();
+route();
+load();
 </script>
-
 </body>
 </html>

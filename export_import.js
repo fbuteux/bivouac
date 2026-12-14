@@ -292,7 +292,7 @@ function handleImportFile(file){
     r.onload=ev=>{try{const p=JSON.parse(ev.target.result);setProgName(bn);document.getElementById('import-modal-overlay').style.display='none';loadProgramIntoTable(p);}catch(err){const e=document.getElementById('import-error');e.textContent='Fichier JSON invalide.';e.style.display='block';}};
     r.readAsText(file);
 }
-// Appelée par le dashboard (plans.html, bouton « Éditer ») : charge un programme déjà lu.
+// Appelée par le dashboard (index.html, bouton « Éditer ») : charge un programme déjà lu.
 // Attend que la bibliothèque soit chargée (sinon les exercices ne seraient pas recréés).
 function loadProgramFromData(program, baseName){
     return new Promise(resolve=>{

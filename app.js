@@ -13,7 +13,7 @@ function openDesktopClientView() {
     if (startDateStr) {
         localStorage.setItem('benchmaster_client_target_date', new Date(startDateStr+'T00:00:00').toISOString());
     }
-    // Intégré au dashboard (plans.html) : on bascule sur son onglet Vue client.
+    // Intégré au dashboard (index.html) : on bascule sur son onglet Vue client.
     try { if (window.parent !== window && window.parent.openClientViewTab) { window.parent.openClientViewTab(); return; } } catch (e) {}
     window.open('view.html', '_blank');
 }
